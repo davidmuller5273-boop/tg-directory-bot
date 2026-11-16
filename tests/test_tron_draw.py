@@ -351,6 +351,9 @@ class WebTest(unittest.TestCase):
                 self.assertIn("开奖走势", page.text)
                 self.assertIn("区块走势", page.text)
                 self.assertEqual(page.text.count('data-n="all"'), 5)  # 全部 on every trend
+                self.assertEqual(page.text.count('data-n="1440"'), 5)  # 1440期 on every trend, before 全部
+                self.assertIn(">1440期<", page.text)
+                self.assertIn('data-n="1440" data-tk="p1440">1440期</button><button data-n="all"', page.text)
                 self.assertIn(">全部<", page.text)
                 self.assertIn('limit==="all"?"all":limit', page.text)
                 self.assertNotIn('max="5000"', page.text)

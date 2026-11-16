@@ -120,7 +120,7 @@ th{white-space:nowrap}
    <span class="src" id="srcbox"><span class="tl" data-tk="srcl">预测来源：</span><button class="snd" id="srcI" type="button" data-src="ai" data-tk="sai" hidden>AI预测</button><button class="snd" id="srcO" type="button" data-src="auto" data-tk="sauto">自动最优算法预测</button><button class="snd" id="srcD" type="button" data-src="day" data-tk="sday">一天最优算法预测</button><button class="snd" id="srcA" type="button" data-src="input" data-tk="sinput">输入参数算法预测</button></span></div>
   <div class="curpred" id="curpred" data-tk="cur"></div>
   <div class="periods" id="periods">
-   <button data-n="50">50</button><button data-n="100" class="on">100</button><button data-n="180" data-tk="p180">180期</button><button data-n="500">500</button><button data-n="all" data-tk="pall">全部</button>
+   <button data-n="50">50</button><button data-n="100" class="on">100</button><button data-n="180" data-tk="p180">180期</button><button data-n="500">500</button><button data-n="1440" data-tk="p1440">1440期</button><button data-n="all" data-tk="pall">全部</button>
    <input id="custom" type="number" min="1" inputmode="numeric" placeholder="自定义"><button id="go">确定</button>
   </div>
   <div class="runs" id="runs"></div>
@@ -132,7 +132,7 @@ th{white-space:nowrap}
   <div class="fold" id="afold" role="button" tabindex="0" aria-expanded="false"><span class="sec" data-tk="foldAi"><span id="aititle">AI走势</span> <span class="arr" id="aarr">▶</span></span><span class="sum" id="asum"></span></div>
   <div id="abody" hidden>
   <div class="periods" id="aperiods" style="margin-top:8px">
-   <button data-n="50">50</button><button data-n="100" class="on">100</button><button data-n="180" data-tk="p180">180期</button><button data-n="500">500</button><button data-n="all" data-tk="pall">全部</button>
+   <button data-n="50">50</button><button data-n="100" class="on">100</button><button data-n="180" data-tk="p180">180期</button><button data-n="500">500</button><button data-n="1440" data-tk="p1440">1440期</button><button data-n="all" data-tk="pall">全部</button>
    <input id="acustom" type="number" min="1" inputmode="numeric" placeholder="自定义"><button id="ago">确定</button>
   </div>
   <div class="runs" id="astat"></div>
@@ -145,7 +145,7 @@ th{white-space:nowrap}
   <div class="fold" id="ofold" role="button" tabindex="0" aria-expanded="false"><span class="sec" data-tk="foldAuto">自动最优走势 <span class="arr" id="oarr">▶</span></span><span class="sum" id="osum"></span></div>
   <div id="obody" hidden>
   <div class="periods" id="operiods" style="margin-top:8px">
-   <button data-n="50">50</button><button data-n="100" class="on">100</button><button data-n="180" data-tk="p180">180期</button><button data-n="500">500</button><button data-n="all" data-tk="pall">全部</button>
+   <button data-n="50">50</button><button data-n="100" class="on">100</button><button data-n="180" data-tk="p180">180期</button><button data-n="500">500</button><button data-n="1440" data-tk="p1440">1440期</button><button data-n="all" data-tk="pall">全部</button>
    <input id="ocustom" type="number" min="1" inputmode="numeric" placeholder="自定义"><button id="ogo">确定</button>
   </div>
   <div class="runs" id="ostat"></div>
@@ -158,7 +158,7 @@ th{white-space:nowrap}
   <div class="fold" id="dfold" role="button" tabindex="0" aria-expanded="false"><span class="sec" data-tk="foldDay">一天最优算法走势 <span class="arr" id="darr">▶</span></span><span class="sum" id="dsum"></span></div>
   <div id="dbody" hidden>
   <div class="periods" id="dperiods" style="margin-top:8px">
-   <button data-n="50">50</button><button data-n="100" class="on">100</button><button data-n="180" data-tk="p180">180期</button><button data-n="500">500</button><button data-n="all" data-tk="pall">全部</button>
+   <button data-n="50">50</button><button data-n="100" class="on">100</button><button data-n="180" data-tk="p180">180期</button><button data-n="500">500</button><button data-n="1440" data-tk="p1440">1440期</button><button data-n="all" data-tk="pall">全部</button>
    <input id="dcustom" type="number" min="1" inputmode="numeric" placeholder="自定义"><button id="dgo">确定</button>
   </div>
   <div class="runs" id="dstat"></div>
@@ -171,7 +171,7 @@ th{white-space:nowrap}
   <div class="fold" id="mfold" role="button" tabindex="0" aria-expanded="false"><span class="sec" data-tk="foldMine">算法走势 <span class="arr" id="marr">▶</span></span><span class="sum" id="msum"></span></div>
   <div id="mbody" hidden>
   <div class="periods" id="mperiods" style="margin-top:8px">
-   <button data-n="50">50</button><button data-n="100" class="on">100</button><button data-n="180" data-tk="p180">180期</button><button data-n="500">500</button><button data-n="all" data-tk="pall">全部</button>
+   <button data-n="50">50</button><button data-n="100" class="on">100</button><button data-n="180" data-tk="p180">180期</button><button data-n="500">500</button><button data-n="1440" data-tk="p1440">1440期</button><button data-n="all" data-tk="pall">全部</button>
    <input id="mcustom" type="number" min="1" inputmode="numeric" placeholder="自定义"><button id="mgo">确定</button>
   </div>
   <div class="runs" id="mstat"></div>
@@ -272,6 +272,7 @@ var TIP={
  maxloss:"最大连错：所选这些期里，连续猜错最长的一段，越短越稳（但开奖仍是随机的）。没有预测记录的期会跳过。点一下可在走势里高亮。",
  currun:"当前连中/连错：从最新一期往回数，已经连续猜对（或猜错）几期。没有预测记录的期会跳过。",
  p180:"180期：最新 180 期，约 3 小时（每分钟开一期）。选它就能看到近三小时的最大连中、最大连错。",
+ p1440:"1440期：最新 1440 期，约 1 天（每分钟开一期）。选它就能看到近一天的走势和对错。",
  pall:"全部：不再限制只能看最近 5000 期，有多少已记录的历史就显示多少。历史很长时走势条会比较长，可能稍慢。",
  hits:"命中：猜中的期数 / 有预测记录的期数，括号里是命中率。",
  foldAi:"AI走势：每一期 AI 在开奖前给出的预测，对了✅错了❌。只统计开启之后、开奖前已存档的期数。点一下展开或收起。",
