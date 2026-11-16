@@ -20,8 +20,9 @@ body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system
 .card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 h1{font-size:18px;margin:0}
-.counts{font-size:16px;font-weight:600}
+.counts{font-size:16px;font-weight:600;margin:0 0 10px}
 .counts .s{color:var(--single)}.counts .d{color:var(--double)}
+.soundrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
 .tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin:12px 0 10px}
 .tab{padding:6px 2px;color:var(--muted);cursor:pointer;border:0;background:none;font-size:15px;border-bottom:2px solid transparent}
 .tab.on{color:var(--text);font-weight:600;border-bottom-color:var(--single)}
@@ -112,8 +113,8 @@ th{white-space:nowrap}
 <div class="wrap">
  <div class="vstats" id="vstats"><div class="vs" data-tk="vsHu"><b id="vsHu">-</b><span>历史使用次数</span></div><div class="vs" data-tk="vsHp"><b id="vsHp">-</b><span>历史用户</span></div><div class="vs" data-tk="vsTu"><b id="vsTu">-</b><span>今日使用次数</span></div><div class="vs" data-tk="vsTp"><b id="vsTp">-</b><span>今日用户</span></div><div class="vs on" data-tk="vsOn"><b id="vsOn">-</b><span>在线用户</span></div></div>
  <div class="card">
-  <div class="head"><h1>波场一分单双 开奖走势</h1><div class="counts"><span class="s">单 <span id="cs">-</span></span> / <span class="d">双 <span id="cd">-</span></span></div></div>
-  <div class="head" style="margin-top:6px"><button class="snd" id="snd" data-tk="snd">🔕 声音：关</button><span class="muted"><span class="lnk" id="tsA" data-tk="tsA">试听✅</span> · <span class="lnk" id="tsB" data-tk="tsB">试听❌</span></span></div>
+  <div class="head"><h1>波场一分单双 开奖走势</h1></div>
+  <div class="soundrow"><button class="snd" id="snd" data-tk="snd">🔕 声音：关</button><span class="muted"><span class="lnk" id="tsA" data-tk="tsA">试听✅</span> · <span class="lnk" id="tsB" data-tk="tsB">试听❌</span></span></div>
   <div class="muted" id="lastjudge" data-tk="judge"></div>
   <div class="head" style="margin-top:12px"><span class="sec">区块走势</span>
    <span class="src" id="srcbox"><span class="tl" data-tk="srcl">预测来源：</span><button class="snd" id="srcI" type="button" data-src="ai" data-tk="sai" hidden>AI预测</button><button class="snd" id="srcO" type="button" data-src="auto" data-tk="sauto">自动最优算法预测</button><button class="snd" id="srcD" type="button" data-src="day" data-tk="sday">一天最优算法预测</button><button class="snd" id="srcA" type="button" data-src="input" data-tk="sinput">输入参数算法预测</button></span></div>
@@ -123,6 +124,7 @@ th{white-space:nowrap}
    <input id="custom" type="number" min="1" inputmode="numeric" placeholder="自定义"><button id="go">确定</button>
   </div>
   <div class="runs" id="runs"></div>
+  <div class="counts"><span class="s">单 <span id="cs">-</span></span> / <span class="d">双 <span id="cd">-</span></span></div>
   <div class="road" id="road"><div class="grid" id="grid"></div></div>
   <div class="muted" id="meta"></div>
  </div>

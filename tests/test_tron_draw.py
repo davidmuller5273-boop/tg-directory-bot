@@ -355,6 +355,13 @@ class WebTest(unittest.TestCase):
                 self.assertIn('limit==="all"?"all":limit', page.text)
                 self.assertNotIn('max="5000"', page.text)
                 self.assertNotIn("VIEW_MAX=100000", page.text)
+                html = page.text
+                # 单双统计 sits below 最长龙 and above the block road; 试听 sits right after the sound toggle
+                pos = [html.index(t) for t in ('id="snd"', 'id="tsA"', 'id="tsB"', 'id="runs"', 'id="cs"', 'id="cd"', 'id="road"')]
+                self.assertEqual(pos, sorted(pos))
+                self.assertIn('class="soundrow"', html)
+                self.assertLess(html.index('<h1>波场一分单双 开奖走势</h1>'), html.index('id="snd"'))
+                self.assertGreater(html.index('id="cs"'), html.index('<h1>波场一分单双 开奖走势</h1></div>'))
                 # admin area stays behind login
                 self.assertEqual(client.get("/entries", follow_redirects=False).status_code, 303)
 
