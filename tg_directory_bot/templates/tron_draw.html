@@ -143,6 +143,7 @@
  <div class="redend">优化建议，请联系上级，谢谢！</div>
 </div>
 <script>
+{% include "_trendline.js" %}
 (function(){
 var K="trondraw.v2.";
 function ls(k,d){var v=localStorage.getItem(K+k);return v===null?d:v}
@@ -628,8 +629,8 @@ document.querySelectorAll("#ctabs .tab").forEach(function(b){b.className="tab"+(
   var head="<thead><tr><th>区块</th><th>末位</th>"+cols.map(function(col){return "<th>"+esc(col.label)+"</th>"}).join("")+"</tr></thead>";
   var body=c.items.map(function(it){
     var tds=cols.map(function(col,j){
-      if(col.digits.indexOf(it.digit)>=0){miss[j]=0;return "<td>"+chartCell(g,col,j,it.digit)+"</td>"}
-      miss[j]++;return "<td class=ms>"+miss[j]+"</td>";
+      if(col.digits.indexOf(it.digit)>=0){miss[j]=0;return "<td"+(j===0?" data-gs":"")+">"+chartCell(g,col,j,it.digit)+"</td>"}
+      miss[j]++;return "<td"+(j===0?" data-gs":"")+" class=ms>"+miss[j]+"</td>";
     }).join("");
     return "<tr><td class=bk title='#"+it.block+" "+esc(it.time||"")+"'>"+String(it.block).slice(-6)+"</td><td><b>"+it.digit+"</b></td>"+tds+"</tr>";
   }).join("");
@@ -639,6 +640,7 @@ document.querySelectorAll("#ctabs .tab").forEach(function(b){b.className="tab"+(
   $("cmeta").textContent="近 "+c.count+" 期（最上面最早，最下面最新；末位数字取自区块哈希）";
   var key=g.key+":"+c.limit+":"+(c.items.length?c.items[c.items.length-1].block:"");
   if(key!==chartKey){chartKey=key;var w=$("cwrap");w.scrollTop=w.scrollHeight}
+  trendLine("cwrap","ctable");
 }
 function setChartG(v){chartG=v;localStorage.setItem(K+"chart.g",v);chartKey="";if(lastData)renderChart(lastData)}
 function setChartN(n){chartN=clamp(n,50,1,2000);localStorage.setItem(K+"chart.n",chartN);mark("cperiods",chartN);chartKey="";load(true)}

@@ -34,6 +34,7 @@
  <div class="redend">优化建议，请联系上级，谢谢！</div>
 </div>
 <script>
+{% include "_trendline.js" %}
 (function(){
 var K="trondraw.v2.";
 function ls(k,d){var v=localStorage.getItem(K+k);return v===null?d:v}
@@ -56,12 +57,12 @@ function renderJsft(d){
   var j=d.jsft,box=$("jtable");
   document.querySelectorAll("#jtabs .tab").forEach(function(b){b.className="tab"+(b.getAttribute("data-g")===jsftTab?" on":"")});
   if(!j){return}
-  if(j.enabled===false){$("jsum").textContent="";box.innerHTML="";$("jmeta").textContent=j.reason||"飞艇走势图未开启";return}
+  if(j.enabled===false){$("jsum").textContent="";box.innerHTML="";trendLine("jwrap","jtable");$("jmeta").textContent=j.reason||"飞艇走势图未开启";return}
   var cols=[];j.groups.forEach(function(g){g.columns.forEach(function(c){cols.push(c)})});
   var g0=j.groups[0].columns,hot=g0.slice().sort(function(a,b){return b.hits-a.hits})[0],cold=g0.slice().sort(function(a,b){return b.cur_miss-a.cur_miss})[0];
   $("jsum").textContent=j.count?"近 "+j.count+" 期 · "+j.title+" · 最热 "+hot.label+"（"+hot.hits+"次）· 遗漏最久 "+cold.label+"（"+cold.cur_miss+"期）":"";
   
-  if(!j.count){box.innerHTML="";$("jmeta").textContent="暂无飞艇数据：服务器正在从 BSC 链上采集（每分钟一期，首次启动会补最近几百期），请稍候。";return}
+  if(!j.count){box.innerHTML="";trendLine("jwrap","jtable");$("jmeta").textContent="暂无飞艇数据：服务器正在从 BSC 链上采集（每分钟一期，首次启动会补最近几百期），请稍候。";return}
   var h1="<tr><th rowspan=2>期号</th><th rowspan=2>"+(jsftTab==="lh"?"开奖号码":jsftTab==="sum"?"冠亚和":"号码")+"</th>"+j.groups.map(function(g,gi){return "<th class=g1 colspan="+g.columns.length+">"+esc(g.title)+"</th>"}).join("")+"</tr>";
   var h2="<tr>"+cols.map(function(c){return "<th>"+esc(c.label)+"</th>"}).join("")+"</tr>";
   var gi_of=[];j.groups.forEach(function(g,gi){g.columns.forEach(function(c,k){gi_of.push([gi,k])})});
@@ -69,8 +70,9 @@ function renderJsft(d){
   var body=j.items.map(function(it){
     var hit={};it.hit.forEach(function(x){hit[x]=1});
     var tds=cols.map(function(c,x){
-      if(hit[x]){miss[x]=0;var gk=gi_of[x],cl=(gk[0]===0&&jsftTab!=="lh")?"c2":(gk[1]===0?"c1":"c0");return "<td><i class='cb "+cl+"'>"+esc(c.label)+"</i></td>"}
-      miss[x]++;return "<td class=ms>"+miss[x]+"</td>";
+      var gs=gi_of[x][1]===0?" data-gs":"";
+      if(hit[x]){miss[x]=0;var gk=gi_of[x],cl=(gk[0]===0&&jsftTab!=="lh")?"c2":(gk[1]===0?"c1":"c0");return "<td"+gs+"><i class='cb "+cl+"'>"+esc(c.label)+"</i></td>"}
+      miss[x]++;return "<td"+gs+" class=ms>"+miss[x]+"</td>";
     }).join("");
     var v=jsftTab==="lh"?"<td class=rs>"+it.result.join(" ")+"</td>":"<td class=vl>"+jsftValue(jsftTab,it.result)+"</td>";
     return "<tr><td class=bk title='"+esc(it.issue+" "+(it.time||""))+"'>"+String(it.issue).slice(-4)+"</td>"+v+tds+"</tr>";
@@ -82,6 +84,7 @@ function renderJsft(d){
   $("jmeta").textContent="近 "+j.count+" 期（最上面最早，最下面最新；期号为当日第几期，鼠标停在期号上看完整期号和时间）· 最新 "+last.issue+" · "+(last.time||"")+"（北京时间）· 已记录 "+j.total_recorded+" 期 · 数据："+j.source;
   var key=jsftTab+":"+j.limit+":"+last.issue;
   if(key!==jsftKey){jsftKey=key;var w=$("jwrap");w.scrollTop=w.scrollHeight}
+  trendLine("jwrap","jtable");
 }
 function setJsftTab(v){jsftTab=v;localStorage.setItem(K+"jsft.tab",v);jsftKey="";load(true)}
 function setJsftN(n){jsftN=clamp(n,50,1,1000);localStorage.setItem(K+"jsft.n",jsftN);mark("jperiods",jsftN);jsftKey="";load(true)}

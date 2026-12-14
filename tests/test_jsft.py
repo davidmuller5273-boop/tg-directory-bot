@@ -345,3 +345,36 @@ class WebTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TrendLineTest(unittest.TestCase):
+    def test_trend_line_assets(self):
+        from pathlib import Path
+        tpl = Path(__file__).resolve().parents[1] / "tg_directory_bot" / "templates"
+        js = (tpl / "_trendline.js").read_text()
+        css = (tpl / "_draw_css.html").read_text()
+        for token in ("function trendLine(", "data-gs", "ResizeObserver", "polyline", "createElementNS"):
+            self.assertIn(token, js)
+        self.assertIn("stroke:#1e88e5", css)
+        self.assertIn("stroke-width:1.5", css)
+        for name in ("tron_draw.html", "jsft.html"):
+            self.assertIn('{% include "_trendline.js" %}', (tpl / name).read_text())
+        self.assertIn('trendLine("cwrap","ctable")', (tpl / "tron_draw.html").read_text())
+        self.assertIn('trendLine("jwrap","jtable")', (tpl / "jsft.html").read_text())
+
+    def test_pages_served_with_line_and_no_store(self):
+        try:
+            from fastapi.testclient import TestClient
+        except ImportError:
+            self.skipTest("fastapi not installed")
+        import tempfile
+        from tg_directory_bot.web import create_app
+        from tests.test_tron_ai import make_config
+        with tempfile.TemporaryDirectory() as temp:
+            with TestClient(create_app(make_config(temp, ai_api_key=""))) as client:
+                for url in ("/tron-draw", "/jsft", "/tron-draw?lottery=jsft"):
+                    r = client.get(url)
+                    self.assertEqual(r.status_code, 200)
+                    self.assertEqual(r.headers["cache-control"], "no-store")
+                    self.assertIn("function trendLine(", r.text)
+                    self.assertIn("stroke:#1e88e5", r.text)
