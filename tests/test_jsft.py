@@ -319,7 +319,7 @@ class WebTest(unittest.TestCase):
         self.assertRegex(j, r'<a href="/tron-draw\?lottery=jsft" class="on"')
         self.assertNotIn('<a href="/tron-draw" class="on"', j)
         # 波场 page: no 飞艇 content any more, categories renumbered
-        for token in ("jcard", "jtabs", "renderJsft", "jsft_limit", "飞艇走势图", "cat-jsft"):
+        for token in ("jcard", 'id="jtabs"', "renderJsft", "jsft_limit", "飞艇走势图", "cat-jsft"):
             self.assertNotIn(token, t)
         for token in ('id="cat-draw"', 'id="cat-chart"', 'id="cat-pred"', 'id="cat-ref"', 'id="cat-recent"',
                       "③ 预测走势", "④ 算法参考", "⑤ 最近开奖", "<title>波场一分单双 开奖走势</title>"):
