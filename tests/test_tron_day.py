@@ -223,7 +223,7 @@ class DayWebTest(unittest.TestCase):
         self.assertNotIn(".bead.s{background:var(--t-single)}", html)
         self.assertIn(".grid{display:grid;grid-auto-flow:column;gap:4px", html)     # 区块走势 layout untouched
         self.assertIn('g.style.gridTemplateRows="18px repeat("+d.max_rows+",26px)"', html)
-        self.assertEqual(html.count('data-tk="cellLegend"'), 4)      # AI / 自动最优 / 一天最优 / 算法走势
+        self.assertEqual(html.count('data-tk="cellLegend"'), 5)      # AI / 自动最优 / 一天最优 / 15000期最优 / 算法走势
         # source buttons in the requested order
         order = [html.index(f'id="{i}"') for i in ("srcI", "srcO", "srcD", "srcA")]
         self.assertEqual(order, sorted(order))

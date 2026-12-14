@@ -568,7 +568,7 @@ def _segments(flags: list, warm: int, split: int) -> tuple[_Seg, _Seg]:
     return train, hold
 
 
-def best_params(results: list[str]) -> dict:
+def best_params(results: list[str], max_periods: int = BEST_MAX_PERIODS) -> dict:
     """Search the parameter grid with a walk-forward backtest.
 
     Objective: the smallest 最大连错 (longest run of wrong predictions) on the
@@ -576,8 +576,9 @@ def best_params(results: list[str]) -> dict:
     maximum length, then the setting closest to the page defaults. Every
     period ``i`` is predicted from ``results[:i]`` only. The same figures on the
     later HOLD-OUT segment (never used for the choice) are reported alongside.
+    Only the newest ``max_periods`` results are searched (default 5000; 15000期最优 uses 15000).
     """
-    results = list(results[-BEST_MAX_PERIODS:])
+    results = list(results[-max(1, int(max_periods)):])
     n = len(results)
     out = {
         "ready": False, "periods": n, "note": BEST_NOTE, "objective": BEST_OBJECTIVE,
@@ -696,14 +697,14 @@ def best_params(results: list[str]) -> dict:
 AUTO_MIN_PERIODS = BEST_MIN_PERIODS
 
 
-def auto_best_pick(results: list[str]) -> tuple[str, dict] | None:
+def auto_best_pick(results: list[str], max_periods: int = BEST_MAX_PERIODS) -> tuple[str, dict] | None:
     """Final prediction for the next period with the best parameters found on ``results`` only.
 
     Uses the same fewest-max-consecutive-losses search as ``best_params`` (history
     strictly before the predicted period: no look-ahead). None while there is too
     little history.
     """
-    best = best_params(results)
+    best = best_params(results, max_periods)
     if not best.get("ready"):
         return None
     params = dict(best["final"]["params"])
@@ -722,14 +723,29 @@ def day_best_pick(results: list[str]) -> tuple[str, dict] | None:
     return auto_best_pick(list(results[-DAY_PERIODS:]))
 
 
+LONG_PERIODS = 15000  # 15000期最优: same search on the newest 15000 periods
+
+
+def long_best_pick(results: list[str]) -> tuple[str, dict] | None:
+    """Same search as ``auto_best_pick`` but on the newest 15000 periods of ``results`` (history strictly
+    before the predicted period).  Fewer than 15000 periods: use what there is, but only from 300 periods on."""
+    return auto_best_pick(list(results[-LONG_PERIODS:]), LONG_PERIODS)
+
+
+SEARCH_KINDS = ("auto", "day", "long")
+
+
 def _record_next_search_prediction(store, kind: str) -> bool:
-    """Compute + store (write-once, before the draw) the 自动最优 ("auto") or 一天最优 ("day") prediction."""
+    """Compute + store (write-once, before the draw) the 自动最优 ("auto"), 一天最优 ("day") or
+    15000期最优 ("long") prediction."""
     newest = store.tron_draw_recent(1)
     if not newest:
         return False
     next_block = int(newest[0]["block_number"]) + DRAW_INTERVAL
     if kind == "day":
         existing, record, pick_fn, periods = store.tron_day_predictions, store.record_tron_day_prediction, day_best_pick, DAY_PERIODS
+    elif kind == "long":
+        existing, record, pick_fn, periods = store.tron_long_predictions, store.record_tron_long_prediction, long_best_pick, LONG_PERIODS
     else:
         existing, record, pick_fn, periods = store.tron_auto_predictions, store.record_tron_auto_prediction, auto_best_pick, BEST_MAX_PERIODS
     if next_block in existing(next_block, next_block):
@@ -754,13 +770,74 @@ def record_next_day_prediction(store) -> bool:
     return _record_next_search_prediction(store, "day")
 
 
+def record_next_long_prediction(store) -> bool:
+    """Compute + store (write-once, before the draw) the 15000期最优 prediction for the next draw block."""
+    return _record_next_search_prediction(store, "long")
+
+
 def record_next_search_predictions(store) -> None:
-    """Both searches for the next period; one failing never stops the other (worker thread)."""
-    for name, fn in (("auto", record_next_auto_prediction), ("day", record_next_day_prediction)):
+    """All searches for the next period; one failing never stops the others (worker thread)."""
+    for name, fn in (
+        ("auto", record_next_auto_prediction), ("day", record_next_day_prediction),
+        ("long", record_next_long_prediction),
+    ):
         try:
             fn(store)
         except Exception as exc:
             logger.warning("TRON %s-best prediction failed: %s", name, type(exc).__name__)
+
+
+# --- 常用走势图: classic lottery trend charts of the hash last digit (0-9) ---
+
+CHART_MAX_PERIODS = 2000     # one chart request returns at most this many periods
+CHART_DEFAULT_PERIODS = 50
+CHART_GROUPS = (
+    # key, title, [(column label, digits)]
+    ("digit", "号码走势", tuple((str(n), (n,)) for n in range(10))),
+    ("oe", "单双走势", (("单", (1, 3, 5, 7, 9)), ("双", (0, 2, 4, 6, 8)))),
+    ("bs", "大小走势", (("大", (5, 6, 7, 8, 9)), ("小", (0, 1, 2, 3, 4)))),
+    ("pc", "质合走势", (("质", (1, 2, 3, 5, 7)), ("合", (0, 4, 6, 8, 9)))),
+    ("r012", "012路走势", (("0路", (0, 3, 6, 9)), ("1路", (1, 4, 7)), ("2路", (2, 5, 8)))),
+)
+
+
+def chart_column_stats(flags: list[bool]) -> dict:
+    """Hit statistics of one chart column over ``flags`` (oldest first, True = this column was drawn).
+
+    出现次数 hits · 当前遗漏 cur_miss (periods since the last hit) · 最大遗漏 max_miss ·
+    平均遗漏 avg_miss = misses / (hits + 1) · 最大连出 max_streak.
+    """
+    hits = run = streak = max_streak = max_miss = 0
+    for hit in flags:
+        if hit:
+            hits += 1
+            streak += 1
+            max_streak = max(max_streak, streak)
+            run = 0
+        else:
+            streak = 0
+            run += 1
+            max_miss = max(max_miss, run)
+    total = len(flags)
+    return {
+        "hits": hits, "rate": round(hits * 100 / total, 1) if total else None,
+        "cur_miss": run, "max_miss": max_miss, "max_streak": max_streak,
+        "avg_miss": round((total - hits) / (hits + 1), 1) if total else None,
+    }
+
+
+def trend_chart(digits: list[int]) -> dict:
+    """Column definitions + statistics of every 常用走势图 group for ``digits`` (oldest first)."""
+    groups = []
+    for key, title, columns in CHART_GROUPS:
+        cols = []
+        for label, members in columns:
+            cols.append({
+                "label": label, "digits": list(members),
+                **chart_column_stats([d in members for d in digits]),
+            })
+        groups.append({"key": key, "title": title, "columns": cols})
+    return {"count": len(digits), "groups": groups}
 
 
 def parse_reference_params(

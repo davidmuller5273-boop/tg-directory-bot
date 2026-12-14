@@ -25,6 +25,7 @@ from .tron_draw import (
     BEST_MAX_PERIODS, BEST_MIN_PERIODS, CANONICAL_KEY, DRAW_INTERVAL, best_params, MAX_ROWS, SINGLE, bead_road, config_key, longest_runs,
     ai_trend, lookback_needed, my_trend, parse_limit, parse_view_limit, pick_runs,
     parse_reference_params, record_next_auto_prediction, record_next_day_prediction, reference_panel,
+    CHART_MAX_PERIODS, LONG_PERIODS, record_next_long_prediction, trend_chart,
 )
 from .tron_stats import TronStats, resolve_client_ip
 from .time_utils import beijing_now_text, format_beijing_time, format_beijing_timestamp_ms
@@ -95,11 +96,12 @@ def create_app(config: Config) -> FastAPI:
     def tron_draw_payload(
         limit: int, streak_n: int = 3, recent_m: int = 100, mode: str = "follow",
         minority_m: int = 20, mine_limit: int = 0, ai_limit: int = 0, auto_limit: int = 0, day_limit: int = 0,
+        long_limit: int = 0, chart_limit: int = 0,
     ) -> dict:
         extra = lookback_needed(streak_n, recent_m, minority_m)
         ai_on = bool(config.tron_ai_enabled)
         ai_limit = ai_limit if ai_on else 0
-        all_rows = store.tron_draw_recent(limit + extra + max(mine_limit, ai_limit, auto_limit, day_limit))
+        all_rows = store.tron_draw_recent(limit + extra + max(mine_limit, ai_limit, auto_limit, day_limit, long_limit))
         rows = all_rows[-limit:]
         params = {"streak_n": streak_n, "recent_m": recent_m, "mode": mode, "minority_m": minority_m}
         reference = reference_panel([str(row["result"]) for row in all_rows], limit, **params)
@@ -162,15 +164,22 @@ def create_app(config: Config) -> FastAPI:
                     int(all_rows[0]["block_number"]), next_block, config.ai_model,
                 )
                 ai.update(pre_draw_source(stored_ai, ai_limit))
-        ensure_auto_prediction()
+        # 15000期最优 (~2 s per search) is only computed by the bot's recorder / the threaded feed, never inline here
+        ensure_auto_prediction(include_long=False)
         auto = {"enabled": True, "next": None, "window": None, "trend": None, "prev": None, "params": None}
         day = {"enabled": True, "next": None, "window": None, "trend": None, "prev": None, "params": None}
+        long_ = {"enabled": True, "next": None, "window": None, "trend": None, "prev": None, "params": None,
+                 "periods": LONG_PERIODS}
         if all_rows:
             stored_auto = store.tron_auto_predictions(int(all_rows[0]["block_number"]), next_block)
             auto.update(pre_draw_source(stored_auto, auto_limit))
             stored_day = store.tron_day_predictions(int(all_rows[0]["block_number"]), next_block)
             day.update(pre_draw_source(stored_day, day_limit))
-            for source, params_of in ((auto, store.tron_auto_params), (day, store.tron_day_params)):
+            stored_long = store.tron_long_predictions(int(all_rows[0]["block_number"]), next_block)
+            long_.update(pre_draw_source(stored_long, long_limit))
+            for source, params_of in (
+                (auto, store.tron_auto_params), (day, store.tron_day_params), (long_, store.tron_long_params),
+            ):
                 if source["next"]:
                     try:
                         source["params"] = json.loads(params_of(next_block) or "null")
@@ -191,6 +200,8 @@ def create_app(config: Config) -> FastAPI:
             "ai": ai,
             "auto": auto,
             "day": day,
+            "long": long_,
+            "chart": chart_payload(chart_limit),
             "reference": reference,
             "runs": longest_runs([str(row["result"]) for row in rows]),
             "previous": previous,
@@ -210,6 +221,23 @@ def create_app(config: Config) -> FastAPI:
             ],
         }
 
+    def chart_payload(chart_limit: int) -> dict | None:
+        """常用走势图: newest chart_limit draws (digit / 单双 / 大小 / 质合 / 012路) + per-column statistics."""
+        if chart_limit <= 0:
+            return None
+        rows = store.tron_draw_recent(min(int(chart_limit), CHART_MAX_PERIODS))
+        digits = [int(row["last_digit"]) for row in rows]
+        out = trend_chart(digits)
+        out["limit"] = min(int(chart_limit), CHART_MAX_PERIODS)
+        out["items"] = [
+            {
+                "block": int(row["block_number"]), "digit": int(row["last_digit"]),
+                "time": format_beijing_timestamp_ms(row["block_timestamp_ms"]) if row["block_timestamp_ms"] else "",
+            }
+            for row in rows
+        ]
+        return out
+
     def tron_draw_block_detail(block: int, limit: int, params: tuple) -> dict | None:
         """One recorded draw for the page's click-to-inspect panel (+ AI / algorithm picks)."""
         row = store.tron_draw_get(block)
@@ -226,6 +254,7 @@ def create_app(config: Config) -> FastAPI:
         )
         auto_pick = store.tron_auto_predictions(block, block).get(int(block))
         day_pick = store.tron_day_predictions(block, block).get(int(block))
+        long_pick = store.tron_long_predictions(block, block).get(int(block))
         return {
             "block": int(row["block_number"]), "hash": str(row["block_hash"]),
             "digit": int(row["last_digit"]), "result": result,
@@ -236,6 +265,7 @@ def create_app(config: Config) -> FastAPI:
             "ai": None if ai_pick is None else {"pick": ai_pick, "ok": ai_pick == result, "model": config.ai_model},
             "auto": None if auto_pick is None else {"pick": auto_pick, "ok": auto_pick == result},
             "day": None if day_pick is None else {"pick": day_pick, "ok": day_pick == result},
+            "long": None if long_pick is None else {"pick": long_pick, "ok": long_pick == result},
         }
 
     tron_stats = TronStats(store)
@@ -253,7 +283,7 @@ def create_app(config: Config) -> FastAPI:
     async def tron_draw_api(
         request: Request, limit: str = "100", streak_n: str = "", recent_m: str = "", mode: str = "",
         minority_m: str = "", mine_limit: str = "0", ai_limit: str = "0", auto_limit: str = "0", day_limit: str = "0",
-        block: str = "",
+        long_limit: str = "0", chart_limit: str = "0", block: str = "",
     ):
         if not config.tron_draw_stats:
             raise HTTPException(404)
@@ -271,9 +301,12 @@ def create_app(config: Config) -> FastAPI:
         ai_n = parse_view_limit(ai_limit, none_if_zero=True, total=total)
         auto_n = parse_view_limit(auto_limit, none_if_zero=True, total=total)
         day_n = parse_view_limit(day_limit, none_if_zero=True, total=total)
+        long_n = parse_view_limit(long_limit, none_if_zero=True, total=total)
+        chart_n = min(parse_view_limit(chart_limit, none_if_zero=True, total=total), CHART_MAX_PERIODS)
         payload = tron_draw_payload(
             parse_view_limit(limit, total=total), *parse_reference_params(streak_n, recent_m, mode, minority_m),
-            mine_limit=mine, ai_limit=ai_n, auto_limit=auto_n, day_limit=day_n,
+            mine_limit=mine, ai_limit=ai_n, auto_limit=auto_n, day_limit=day_n, long_limit=long_n,
+            chart_limit=chart_n,
         )
         # the page's own 4 s poll doubles as the "online" heartbeat (no extra request); never raises
         ip, agent = visitor_of(request)
@@ -283,17 +316,20 @@ def create_app(config: Config) -> FastAPI:
 
     auto_lock = threading.Lock()
 
-    def ensure_auto_prediction() -> None:
+    def ensure_auto_prediction(include_long: bool = True) -> None:
         """The recorder stores it right after each draw; this covers the gap until it has (never raises)."""
         try:
             newest = store.tron_draw_recent(1)
             if not newest:
                 return
             nxt = int(newest[0]["block_number"]) + DRAW_INTERVAL
-            for exists, record in (
+            searches = [
                 (store.tron_auto_predictions, record_next_auto_prediction),
                 (store.tron_day_predictions, record_next_day_prediction),
-            ):
+            ]
+            if include_long:
+                searches.append((store.tron_long_predictions, record_next_long_prediction))
+            for exists, record in searches:
                 if nxt in exists(nxt, nxt):
                     continue
                 try:
@@ -388,6 +424,19 @@ def create_app(config: Config) -> FastAPI:
             15,
         )
 
+    def tron_long_broadcast_payload() -> dict:
+        """Same feed for 15000期最优 (search on the newest 15000 periods; needs at least 300 periods of history)."""
+        have = store.tron_draw_total()
+        if have < BEST_MIN_PERIODS:
+            return {"enabled": False, "reason": f"15000期最优需要至少 {BEST_MIN_PERIODS} 期历史（已有 {have} 期）"}
+        ensure_auto_prediction()
+        return broadcast_feed(
+            lambda block: store.tron_long_predictions(block, block).get(block),
+            lambda low=0, limit=0: store.tron_long_scored(low=low, limit=limit),
+            store.tron_long_overall,
+            15,
+        )
+
     @app.get("/api/tron-draw/ai-broadcast")
     async def tron_draw_ai_broadcast_api():
         if not config.tron_draw_stats:
@@ -410,6 +459,14 @@ def create_app(config: Config) -> FastAPI:
             raise HTTPException(404)
         return JSONResponse(
             await asyncio.to_thread(tron_day_broadcast_payload), headers={"Cache-Control": "no-store"},
+        )
+
+    @app.get("/api/tron-draw/long-broadcast")
+    async def tron_draw_long_broadcast_api():
+        if not config.tron_draw_stats:
+            raise HTTPException(404)
+        return JSONResponse(
+            await asyncio.to_thread(tron_long_broadcast_payload), headers={"Cache-Control": "no-store"},
         )
 
     @app.get("/api/tron-draw/best")

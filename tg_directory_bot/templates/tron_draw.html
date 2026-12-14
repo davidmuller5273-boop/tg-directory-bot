@@ -107,17 +107,34 @@ th{white-space:nowrap}
 .tl{border-bottom:1px dotted #8a94a6}
 [data-tip]{-webkit-touch-callout:none}
 .htip{position:fixed;z-index:90;max-width:min(300px,86vw);background:#1f2933;color:#fff;border-radius:8px;padding:8px 11px;font-size:13px;line-height:1.55;box-shadow:0 3px 12px rgba(0,0,0,.3);pointer-events:none;white-space:pre-line}
+.catnav{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0 8px;margin-bottom:4px}
+.catnav a{flex:1 1 auto;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 10px;font-size:13px;color:var(--text);text-decoration:none;white-space:nowrap}
+.catnav a:hover{border-color:var(--single);color:var(--single)}
+h2.cat{font-size:15px;margin:16px 2px 8px;padding-left:8px;border-left:4px solid var(--single);scroll-margin-top:52px}
+.chartwrap{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:8px}
+table.chart{width:auto;min-width:100%;border-collapse:separate;border-spacing:0;font-size:12px;font-variant-numeric:tabular-nums}
+table.chart th,table.chart td{text-align:center;padding:3px 4px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);min-width:26px;white-space:nowrap}
+table.chart thead th{position:sticky;top:0;background:#f8f9fb;z-index:2}
+table.chart tfoot td{background:#f8f9fb;font-weight:600}
+table.chart tfoot td:first-child{color:var(--muted);font-weight:400}
+table.chart td.ms{color:#c0c6cf;font-size:11px}
+table.chart td.bk{color:var(--muted)}
+table.chart .cb{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 3px;border-radius:10px;color:#fff;font-style:normal;font-weight:700;font-size:12px}
+.chart .c0{background:var(--single)}.chart .c1{background:var(--double)}.chart .c2{background:#364fc7}
+#ctabs{flex-wrap:wrap;gap:4px 14px;margin-top:8px}
 </style>
 </head>
 <body>
 <div class="wrap">
  <div class="vstats" id="vstats"><div class="vs" data-tk="vsHu"><b id="vsHu">-</b><span>历史使用次数</span></div><div class="vs" data-tk="vsHp"><b id="vsHp">-</b><span>历史用户</span></div><div class="vs" data-tk="vsTu"><b id="vsTu">-</b><span>今日使用次数</span></div><div class="vs" data-tk="vsTp"><b id="vsTp">-</b><span>今日用户</span></div><div class="vs on" data-tk="vsOn"><b id="vsOn">-</b><span>在线用户</span></div></div>
+ <nav class="catnav" id="catnav"><a href="#cat-draw">① 开奖走势</a><a href="#cat-chart">② 常用走势图</a><a href="#cat-pred">③ 预测走势</a><a href="#cat-ref">④ 算法参考</a><a href="#cat-recent">⑤ 最近开奖</a></nav>
+ <h2 class="cat" id="cat-draw">① 开奖走势</h2>
  <div class="card">
   <div class="head"><h1>波场一分单双 开奖走势</h1></div>
   <div class="soundrow"><button class="snd" id="snd" data-tk="snd">🔕 声音：关</button><span class="muted"><span class="lnk" id="tsA" data-tk="tsA">试听✅</span> · <span class="lnk" id="tsB" data-tk="tsB">试听❌</span></span></div>
   <div class="muted" id="lastjudge" data-tk="judge"></div>
   <div class="head" style="margin-top:12px"><span class="sec">区块走势</span>
-   <span class="src" id="srcbox"><span class="tl" data-tk="srcl">预测来源：</span><button class="snd" id="srcI" type="button" data-src="ai" data-tk="sai" hidden>AI预测</button><button class="snd" id="srcO" type="button" data-src="auto" data-tk="sauto">自动最优算法预测</button><button class="snd" id="srcD" type="button" data-src="day" data-tk="sday">一天最优算法预测</button><button class="snd" id="srcA" type="button" data-src="input" data-tk="sinput">输入参数算法预测</button></span></div>
+   <span class="src" id="srcbox"><span class="tl" data-tk="srcl">预测来源：</span><button class="snd" id="srcI" type="button" data-src="ai" data-tk="sai" hidden>AI预测</button><button class="snd" id="srcO" type="button" data-src="auto" data-tk="sauto">自动最优算法预测</button><button class="snd" id="srcD" type="button" data-src="day" data-tk="sday">一天最优算法预测</button><button class="snd" id="srcL" type="button" data-src="long" data-tk="slong">15000期最优算法预测</button><button class="snd" id="srcA" type="button" data-src="input" data-tk="sinput">输入参数算法预测</button></span></div>
   <div class="curpred" id="curpred" data-tk="cur"></div>
   <div class="periods" id="periods">
    <button data-n="50">50</button><button data-n="100" class="on">100</button><button data-n="180" data-tk="p180">180期</button><button data-n="500">500</button><button data-n="1440" data-tk="p1440">1440期</button><button data-n="all" data-tk="pall">全部</button>
@@ -128,6 +145,20 @@ th{white-space:nowrap}
   <div class="road" id="road"><div class="grid" id="grid"></div></div>
   <div class="muted" id="meta"></div>
  </div>
+ <h2 class="cat" id="cat-chart">② 常用走势图</h2>
+ <div class="card" id="ccard">
+  <div class="fold" id="cfold" role="button" tabindex="0" aria-expanded="true"><span class="sec" data-tk="foldChart">常用走势图 <span class="arr" id="carr">▼</span></span><span class="sum" id="csum"></span></div>
+  <div id="cbody">
+  <div class="tabs" id="ctabs"><button class="tab on" type="button" data-g="digit" data-tk="gdigit">号码走势</button><button class="tab" type="button" data-g="oe" data-tk="goe">单双走势</button><button class="tab" type="button" data-g="bs" data-tk="gbs">大小走势</button><button class="tab" type="button" data-g="pc" data-tk="gpc">质合走势</button><button class="tab" type="button" data-g="r012" data-tk="gr012">012路走势</button></div>
+  <div class="periods" id="cperiods">
+   <button data-n="30">30</button><button data-n="50" class="on">50</button><button data-n="100">100</button><button data-n="200">200</button><button data-n="500">500</button>
+  </div>
+  <div class="chartwrap" id="cwrap"><table class="chart" id="ctable"></table></div>
+  <div class="muted" id="cmeta"></div>
+  <div class="note">走势图按「哈希末位数字」统计：号码走势看 0~9 每个数字；单双 1/3/5/7/9 为单、0/2/4/6/8 为双；大小 5~9 为大、0~4 为小；质合 1/2/3/5/7 为质、0/4/6/8/9 为合；012路 按除以 3 的余数分（0/3/6/9 为0路，1/4/7 为1路，2/5/8 为2路）。格子里的数字是遗漏（距上次开出隔了几期），彩色圆为当期开出。底部为所选期数的统计。开奖随机，仅供参考。</div>
+  </div>
+ </div>
+ <h2 class="cat" id="cat-pred">③ 预测走势</h2>
  <div class="card" id="aicard" hidden>
   <div class="fold" id="afold" role="button" tabindex="0" aria-expanded="false"><span class="sec" data-tk="foldAi"><span id="aititle">AI走势</span> <span class="arr" id="aarr">▶</span></span><span class="sum" id="asum"></span></div>
   <div id="abody" hidden>
@@ -167,6 +198,19 @@ th{white-space:nowrap}
   <div class="ai">一天最优走势是真实记录：每个新区块开奖后，程序只取最近 1440 期（约一天）的历史，自动算出最佳设置并预测下一期，开奖前就存档、不能改；开奖后再核对。不足 1440 期时有多少用多少，但至少要 300 期，否则暂无。从空白开始累积，没有事后回算。开奖随机，不保证命中。</div>
   </div>
  </div>
+ <div class="card" id="lcard">
+  <div class="fold" id="lfold" role="button" tabindex="0" aria-expanded="false"><span class="sec" data-tk="foldLong">15000期最优算法走势 <span class="arr" id="larr">▶</span></span><span class="sum" id="lsum"></span></div>
+  <div id="lbody" hidden>
+  <div class="periods" id="lperiods" style="margin-top:8px">
+   <button data-n="50">50</button><button data-n="100" class="on">100</button><button data-n="180" data-tk="p180">180期</button><button data-n="500">500</button><button data-n="1440" data-tk="p1440">1440期</button><button data-n="all" data-tk="pall">全部</button>
+   <input id="lcustom" type="number" min="1" inputmode="numeric" placeholder="自定义"><button id="lgo">确定</button>
+  </div>
+  <div class="runs" id="lstat"></div>
+  <div class="road" id="lroad"><div class="mgrid" id="lgrid"></div></div><div class="legend" data-tk="cellLegend">每格：圆圈＝实际开奖，紧挨着右边 ✅ 猜中 ❌ 没猜中，空着＝没有预测（鼠标停 1 秒看说明）</div>
+  <div class="muted" id="lmeta"></div>
+  <div class="ai">15000期最优走势是真实记录：每个新区块开奖后，程序取最近 15000 期（约 10 天）的历史，用和「自动最优」相同的办法算出最佳设置并预测下一期，开奖前就存档、不能改；开奖后再核对。不足 15000 期时有多少用多少，但至少要 300 期，否则暂无。从空白开始累积，没有事后回算。开奖随机，不保证命中。</div>
+  </div>
+ </div>
  <div class="card">
   <div class="fold" id="mfold" role="button" tabindex="0" aria-expanded="false"><span class="sec" data-tk="foldMine">算法走势 <span class="arr" id="marr">▶</span></span><span class="sum" id="msum"></span></div>
   <div id="mbody" hidden>
@@ -179,9 +223,10 @@ th{white-space:nowrap}
   <div class="muted" id="mmeta"></div>
   </div>
  </div>
+ <h2 class="cat" id="cat-ref">④ 算法参考</h2>
  <div class="card ref">
   <div class="head"><strong class="tl" data-tk="thRef">参考</strong><span class="muted" id="refnext">下一期参考方向</span></div>
-  <div class="fin"><div><div class="muted tl" data-tk="final">最终预测（输入参数）</div><div class="big" id="finbig">-</div></div><div class="sums" id="finsums"></div><div class="sums" id="finai" hidden></div><div class="sums" id="finauto" hidden></div><div class="sums" id="finday" hidden></div></div>
+  <div class="fin"><div><div class="muted tl" data-tk="final">最终预测（输入参数）</div><div class="big" id="finbig">-</div></div><div class="sums" id="finsums"></div><div class="sums" id="finai" hidden></div><div class="sums" id="finauto" hidden></div><div class="sums" id="finday" hidden></div><div class="sums" id="finlong" hidden></div></div>
   <div class="note" id="finrule"></div>
   <div class="set">
    <label data-tk="n"><span class="tl">龙长≥N</span> <input id="setn" data-tk="n" type="number" min="2" max="50" inputmode="numeric"></label>
@@ -199,11 +244,12 @@ th{white-space:nowrap}
   <div class="note">开奖为哈希末位，单双各约50%，各算法命中率理论上也约50%，统计仅供参考，不保证命中。回测为逐期向前：每期只用该期之前的数据。</div>
   <div class="ai" id="ainote" hidden>AI参考仅为统计分析，开奖随机，不保证命中。AI 的命中率只统计开启之后、开奖前已记录的预测。</div>
  </div>
- <div class="card">
+ <h2 class="cat" id="cat-recent">⑤ 最近开奖</h2>
+ <div class="card" id="recentcard">
   <strong>最近开奖</strong>
   <table><thead><tr><th>区块</th><th>哈希（末位数字加粗）</th><th>结果</th></tr></thead><tbody id="recent"></tbody></table>
  </div>
- <div class="rule">规则：每 20 个区块开奖一次，区块高度以 00/20/40/60/80 结尾的区块为开奖块；取该区块哈希，忽略字母，取最后一位数字：1/3/5/7/9 为单，0/2/4/6/8 为双。数据每 4 秒自动刷新，时间为区块时间（北京时间）。<br>最终预测：把投票给同一方的各算法回测命中率(%)相加，合计大的一方为预测；相等时跟随命中率最高的单个算法。「算法走势」中的预测命中率按「区块走势」所选期数计算。预测来源共三种：AI预测、自动最优算法预测（每期自动选最佳设置，开奖前存档，见「自动最优走势」）、输入参数算法预测（用你填的参数）；上一期的对错与声音按所选来源判断。把鼠标停在带虚线的名词上约 1 秒（手机点一下或长按）会出现通俗解释。以上均为历史统计，不保证命中。</div>
+ <div class="rule">规则：每 20 个区块开奖一次，区块高度以 00/20/40/60/80 结尾的区块为开奖块；取该区块哈希，忽略字母，取最后一位数字：1/3/5/7/9 为单，0/2/4/6/8 为双。数据每 4 秒自动刷新，时间为区块时间（北京时间）。<br>最终预测：把投票给同一方的各算法回测命中率(%)相加，合计大的一方为预测；相等时跟随命中率最高的单个算法。「算法走势」中的预测命中率按「区块走势」所选期数计算。预测来源：AI预测、自动最优算法预测（每期自动选最佳设置，开奖前存档，见「自动最优走势」）、一天最优（只看最近 1440 期）、15000期最优（只看最近 15000 期）、输入参数算法预测（用你填的参数）；上一期的对错与声音按所选来源判断。把鼠标停在带虚线的名词上约 1 秒（手机点一下或长按）会出现通俗解释。以上均为历史统计，不保证命中。</div>
  <div class="card" id="detailbox" hidden>
   <div class="head"><strong>区块详情</strong><button class="snd" id="detailx" type="button">关闭</button></div>
   <div id="detailbody"></div>
@@ -220,8 +266,9 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp
 function viewLimit(v,d){return (v==="all")?"all":clamp(v,d,1,1e15)}   /* no 5000 display cap; "all" = 有多少看多少 */
 var limit=viewLimit(localStorage.getItem("trondraw.limit"),100);
 var mine=viewLimit(ls("mine","100"),100),ailimit=viewLimit(ls("ailimit","100"),100);
-var autolimit=viewLimit(ls("autolimit","100"),100),daylimit=viewLimit(ls("daylimit","100"),100);
-var openS={ai:ls("open.ai","0")==="1",auto:ls("open.auto","0")==="1",day:ls("open.day","0")==="1",mine:ls("open.mine","0")==="1"},pendingJump=null,mineLast=null;
+var autolimit=viewLimit(ls("autolimit","100"),100),daylimit=viewLimit(ls("daylimit","100"),100),longlimit=viewLimit(ls("longlimit","100"),100);
+var openS={ai:ls("open.ai","0")==="1",auto:ls("open.auto","0")==="1",day:ls("open.day","0")==="1",long:ls("open.long","0")==="1",mine:ls("open.mine","0")==="1",chart:ls("open.chart","1")==="1"},pendingJump=null,mineLast=null;
+var CHART_G=["digit","oe","bs","pc","r012"],chartG=(function(v){return CHART_G.indexOf(v)>=0?v:"digit"})(ls("chart.g","digit")),chartN=clamp(ls("chart.n","50"),50,1,2000),chartKey="";
 var autoOn=ls("auto","0")==="1",autoLatest=null,autoBusy=false;
 var busy=false,again=false,soundOn=ls("sound","0")==="1";
 var ALG={trend:"顺势",dragon:"跟龙/斩龙",ratio:"近期占比",minority:"近期少数方"};
@@ -244,6 +291,7 @@ var TIP={
  judge:"上一期：拿你现在选的「预测来源」在开奖前页面上显示过的预测，和已经开出的结果对比：对了是✅，错了是❌。换一个预测来源，这一行和声音就跟着换。",
  srcl:"预测来源：决定下面「预测」那一列显示谁的预测、声音按谁来响、上一期按谁来判断。各个来源各记各的，互不混用。",
  sday:"一天最优算法预测：和「自动最优」用同一套找最佳设置的办法，但只看最近 1440 期（约一天）的历史，不看更早的。每开出新的一期就重新找一次，开奖前就存档，事后不能改。不足 1440 期就有多少用多少，少于 300 期则暂无。开奖是随机的，不保证命中。",
+ slong:"15000期最优算法预测：和「自动最优」用同一套找最佳设置的办法，但看最近 15000 期（约 10 天）的历史。每开出新的一期就重新找一次，开奖前就存档，事后不能改。不足 15000 期就有多少用多少，少于 300 期则暂无。开奖是随机的，不保证命中。",
  sai:"AI预测：程序把算好的统计结果交给 AI，让它凭感觉回答「单」或「双」。开奖前就存档，事后不能改。开奖是随机的，不保证命中。",
  sauto:"自动最优算法预测：每开出新的一期，程序自动在历史里试很多组设置，挑出「连续猜错最少」的一组来预测，不用你填任何参数。开奖前就存档，事后不能改。",
  sinput:"输入参数算法预测：用下面「参考」里你自己填的设置（龙长N、模式、近M期、少数方M）算出来的最终预测。你一改设置，预测就跟着变。",
@@ -265,6 +313,7 @@ var TIP={
  minority:"近期少数方：看最近 M 期里谁出得少，就押出得少的那一边（觉得会补回来）。例：M=20，最近 20 期双只出了 8 次，就押双。",
  ai:"AI：程序把算好的统计结果交给 AI，它凭感觉答单或答双。开奖前存档，不参与「最终预测」的投票。命中率只统计开启之后记录下来的期数。",
  dayrow:"一天最优：每期只取开奖前最近 1440 期（约一天）的历史，自动选出连续猜错最少的一组设置来预测，开奖前存档。右边的命中率来自这些真实存档，不是事后回算，所以刚开始期数很少。",
+ longrow:"15000期最优：每期取开奖前最近 15000 期的历史，自动选出连续猜错最少的一组设置来预测，开奖前存档。右边的命中率来自这些真实存档，不是事后回算，所以刚开始期数很少。",
  autorow:"自动最优：每期只用「开奖前的历史」自动选出连续猜错最少的一组设置来预测，并在开奖前存档。右边的命中率来自这些真实存档，不是事后回算，所以刚开始期数很少。",
  longest:"最长龙：所选这些期里，同一边连续开出最长的一段。例：单 7 期＝连续开了 7 期单。点一下数字，会在下面的走势里高亮这一段。",
  alt:"最大连跳：单、双一直轮流出现（单双单双…）最长的一段。例：6 期＝单双单双单双。点一下数字可高亮。",
@@ -278,6 +327,13 @@ var TIP={
  foldAi:"AI走势：每一期 AI 在开奖前给出的预测，对了✅错了❌。只统计开启之后、开奖前已存档的期数。点一下展开或收起。",
  foldAuto:"自动最优走势：每期开奖前，只用该期之前的历史自动选出最佳设置做的预测，开奖前存档、事后不能改，开奖后核对。从零开始慢慢累积，是真实记录。点一下展开或收起。",
  foldDay:"一天最优算法走势：每期开奖前，只用该期之前最近 1440 期（约一天）的历史自动选出最佳设置做的预测，开奖前存档、事后不能改，开奖后核对。从零开始慢慢累积，是真实记录。点一下展开或收起。",
+ foldLong:"15000期最优算法走势：每期开奖前，用该期之前最近 15000 期的历史自动选出最佳设置做的预测，开奖前存档、事后不能改，开奖后核对。从零开始慢慢累积，是真实记录。点一下展开或收起。",
+ foldChart:"常用走势图：按哈希末位数字画的经典走势表，分号码 / 单双 / 大小 / 质合 / 012路 五类。格子里的数字是遗漏期数，彩色圆是当期开出。点一下展开或收起。",
+ gdigit:"号码走势：0~9 每个末位数字一列，彩色圆＝这一期开出的数字，其他格子是这个数字已经多少期没开（遗漏）。",
+ goe:"单双走势：1/3/5/7/9 为单，0/2/4/6/8 为双。",
+ gbs:"大小走势：5~9 为大，0~4 为小。",
+ gpc:"质合走势：1/2/3/5/7 为质，0/4/6/8/9 为合。",
+ gr012:"012路走势：末位除以 3 的余数，0/3/6/9 为0路，1/4/7 为1路，2/5/8 为2路。",
  cellLegend:"每一格是一期：圆圈是这一期实际开出的结果（绿＝单、红＝双），紧挨着圆圈右边的 ✅ 表示当时的预测猜中了，❌ 表示没猜中，右边空着表示这一期没有预测记录。点一格可看详情。",
  foldMine:"算法走势：用「输入参数」算出的最终预测，逐期回算的对错。点一下展开或收起。",
  curstreak:"当前连续：从最新一期往回数，同一边连续开了几期。例：3 连单。",
@@ -345,7 +401,7 @@ function markSound(){var b=$("snd");b.className="snd"+(soundOn?" on":"");b.textC
 $("snd").onclick=function(){soundOn=!soundOn;localStorage.setItem(K+"sound",soundOn?"1":"0");markSound();if(soundOn){ac();soundA()}};
 $("tsA").onclick=function(){ac();soundA()};$("tsB").onclick=function(){ac();soundB()};
 /* ---------- predictions shown before the draw (kept per block) ---------- */
-var SRCN={ai:"AI预测",auto:"自动最优预测",day:"一天最优预测",input:"输入参数预测"};
+var SRCN={ai:"AI预测",auto:"自动最优预测",day:"一天最优预测",long:"15000期最优预测",input:"输入参数预测"};
 function shownKey(sc){return "shown."+sc}
 try{var legacy=localStorage.getItem(K+"shown");if(legacy!==null){if(localStorage.getItem(K+shownKey("input"))===null)localStorage.setItem(K+shownKey("input"),legacy);localStorage.removeItem(K+"shown")}}catch(e){}
 function shownMap(sc){try{return JSON.parse(ls(shownKey(sc),"{}"))||{}}catch(e){return {}}}
@@ -361,11 +417,12 @@ function pickOf(d,sc){
   if(sc==="ai")return d.ai&&d.ai.next?d.ai.next.pick:null;
   if(sc==="auto")return d.auto&&d.auto.next?d.auto.next.pick:null;
   if(sc==="day")return d.day&&d.day.next?d.day.next.pick:null;
+  if(sc==="long")return d.long&&d.long.next?d.long.next.pick:null;
   return d.reference&&d.reference.final.next||null;
 }
 function rememberAll(d,pending){
   if(!d.latest||!d.next_draw_block)return;
-  ["ai","auto","day","input"].forEach(function(sc){
+  ["ai","auto","day","long","input"].forEach(function(sc){
     if(sc==="input"&&pending)return;
     var p=pickOf(d,sc);if(p)remember(sc,d.next_draw_block,p,sc==="input");   /* AI / 自动最优 are write-once on the server too */
   });
@@ -375,7 +432,7 @@ function judge(d){
   if(!d.latest||!d.recent.length||d.recent[0].block!==d.latest){box.textContent="";return null}
   var sc=curSrc(d),pred=shownMap(sc)[d.latest];
   if(!pred){
-    var pv=sc==="ai"?(d.ai&&d.ai.prev):sc==="auto"?(d.auto&&d.auto.prev):sc==="day"?(d.day&&d.day.prev):(d.previous&&d.previous.block===d.latest?{block:d.previous.block,pick:d.previous.predicted}:null);
+    var pv=sc==="ai"?(d.ai&&d.ai.prev):sc==="auto"?(d.auto&&d.auto.prev):sc==="day"?(d.day&&d.day.prev):sc==="long"?(d.long&&d.long.prev):(d.previous&&d.previous.block===d.latest?{block:d.previous.block,pick:d.previous.predicted}:null);
     if(pv&&pv.block===d.latest)pred=pv.pick;
   }
   var head="上一期（#"+d.latest+" · "+SRCN[sc]+"）";
@@ -388,7 +445,7 @@ function judge(d){
 function applyHl(){
   document.querySelectorAll(".hl").forEach(function(e){e.className=e.className.replace(" hl","")});
   if(!hl||Date.now()>hl.until)return;
-  var sel=hl.pane==="block"?"#grid .bead":hl.pane==="ai"?"#agrid .mk":hl.pane==="auto"?"#ogrid .mk":hl.pane==="day"?"#dgrid .mk":"#mgrid .mk",els=document.querySelectorAll(sel),first=null;
+  var sel=hl.pane==="block"?"#grid .bead":hl.pane==="ai"?"#agrid .mk":hl.pane==="auto"?"#ogrid .mk":hl.pane==="day"?"#dgrid .mk":hl.pane==="long"?"#lgrid .mk":"#mgrid .mk",els=document.querySelectorAll(sel),first=null;
   for(var i=0;i<els.length;i++){
     var x=parseInt(els[i].getAttribute("data-i"),10);
     if(x>=hl.start&&x<hl.start+hl.len){els[i].className+=" hl";if(!first)first=els[i]}
@@ -397,7 +454,7 @@ function applyHl(){
 }
 function jump(pane,start,len){
   if(!(len>0)||start<0)return;
-  if((pane==="ai"||pane==="auto"||pane==="day"||pane==="mine")&&!openS[pane]){pendingJump={pane:pane,start:start,len:len};setOpen(pane,true);return}  /* collapsed: open first, jump after it renders */
+  if((pane==="ai"||pane==="auto"||pane==="day"||pane==="long"||pane==="mine")&&!openS[pane]){pendingJump={pane:pane,start:start,len:len};setOpen(pane,true);return}  /* collapsed: open first, jump after it renders */
   hl={pane:pane,start:start,len:len,until:Date.now()+5000};
   var first=applyHl();
   if(first&&first.scrollIntoView)first.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});
@@ -493,7 +550,8 @@ function showDetail(el,block,pending){
       "<div class=row><span class=k>结果：</span>"+ic(x.result)+" "+x.result+(x.verified?"":"（尚未二次确认）")+"</div>"+
       "<div class=row><span class=k>输入参数预测：</span>"+(x.algo?ic(x.algo.pick)+" "+okMark(x.algo.ok):(algoHit(x.block)||"无记录"))+"</div>"+
       "<div class=row>"+pickLine("<span class=k>自动最优预测</span>",x.auto)+"</div>"+
-      "<div class=row>"+pickLine("<span class=k>一天最优预测</span>",x.day)+"</div>";
+      "<div class=row>"+pickLine("<span class=k>一天最优预测</span>",x.day)+"</div>"+
+      "<div class=row>"+pickLine("<span class=k>15000期最优预测</span>",x.long)+"</div>";
     if(lastData&&lastData.ai)body+="<div class=row>"+pickLine("<span class=k>AI预测</span>",x.ai)+"</div>";
     $("detailbody").innerHTML=body;$("detailbox").hidden=false;
   }).catch(function(){if(seq===detailSeq){tipEl.innerHTML="#"+block+"<br>暂无详情";placeTip(el)}});
@@ -510,25 +568,25 @@ document.addEventListener("click",function(e){
 });
 $("detailx").onclick=function(){$("detailbox").hidden=true;hideTip()};
 /* ---------- prediction source (算法 / AI) ---------- */
-var src=(function(){var v=ls("src","input");return v==="ai"?"ai":v==="auto"?"auto":v==="day"?"day":"input"})();   /* old "algo" = 输入参数 */
-function hasSrc(d,sc){return sc==="input"||(sc==="auto"&&!!(d&&d.auto))||(sc==="day"&&!!(d&&d.day))||(sc==="ai"&&!!(d&&d.ai))}
+var src=(function(){var v=ls("src","input");return v==="ai"?"ai":v==="auto"?"auto":v==="day"?"day":v==="long"?"long":"input"})();   /* old "algo" = 输入参数 */
+function hasSrc(d,sc){return sc==="input"||(sc==="auto"&&!!(d&&d.auto))||(sc==="day"&&!!(d&&d.day))||(sc==="long"&&!!(d&&d.long))||(sc==="ai"&&!!(d&&d.ai))}
 function curSrc(d){return hasSrc(d,src)?src:"input"}
 function markSrc(d){
   $("srcI").hidden=!(d&&d.ai);$("srcO").hidden=false;
   var sc=curSrc(d);
-  $("srcI").className="snd"+(sc==="ai"?" on":"");$("srcO").className="snd"+(sc==="auto"?" on":"");$("srcD").className="snd"+(sc==="day"?" on":"");$("srcA").className="snd"+(sc==="input"?" on":"");
+  $("srcI").className="snd"+(sc==="ai"?" on":"");$("srcO").className="snd"+(sc==="auto"?" on":"");$("srcD").className="snd"+(sc==="day"?" on":"");$("srcL").className="snd"+(sc==="long"?" on":"");$("srcA").className="snd"+(sc==="input"?" on":"");
 }
 function paramText(p){return p?(p.mode==="cut"?"斩龙":"跟龙")+" N="+p.streak_n+" · 近M="+p.recent_m+" · 少数方M="+p.minority_m:""}
 function renderCur(d){
   var sc=curSrc(d),p=pickOf(d,sc),box=$("curpred");
   if(!d||!d.next_draw_block){box.textContent="";return}
-  var tail=p?ic(p,"lg"):(sc==="ai"?"生成中…":sc==="auto"||sc==="day"?"历史不足 300 期，暂无":"数据不足，暂无");
-  var sp=sc==="auto"?d.auto:sc==="day"?d.day:null;
-  var extra=(sc==="auto"||sc==="day")&&p&&sp&&sp.params?" <span class=pm>（本期所用设置："+esc(paramText(sp.params))+"）</span>":"";
+  var tail=p?ic(p,"lg"):(sc==="ai"?"生成中…":sc==="auto"||sc==="day"||sc==="long"?"历史不足 300 期，暂无":"数据不足，暂无");
+  var sp=sc==="auto"?d.auto:sc==="day"?d.day:sc==="long"?d.long:null;
+  var extra=(sc==="auto"||sc==="day"||sc==="long")&&p&&sp&&sp.params?" <span class=pm>（本期所用设置："+esc(paramText(sp.params))+"）</span>":"";
   box.innerHTML="本期预测（#"+d.next_draw_block+" · "+SRCN[sc]+"）："+tail+extra;
 }
 function setSrc(v){src=v;localStorage.setItem(K+"src",v);markSrc(lastData);if(lastData){judge(lastData);renderCur(lastData);renderBlock(lastData)}}
-$("srcA").onclick=function(){setSrc("input")};$("srcO").onclick=function(){setSrc("auto")};$("srcD").onclick=function(){setSrc("day")};$("srcI").onclick=function(){setSrc("ai")};
+$("srcA").onclick=function(){setSrc("input")};$("srcO").onclick=function(){setSrc("auto")};$("srcD").onclick=function(){setSrc("day")};$("srcL").onclick=function(){setSrc("long")};$("srcI").onclick=function(){setSrc("ai")};
 /* ---------- render ---------- */
 function preRowHtml(a,name,tipk,what){
   var w=a.window,nx=a.next?a.next.pick:null;
@@ -544,6 +602,8 @@ function renderRef(d){
   if(d.ai){fa.hidden=false;fa.innerHTML="AI参考："+(d.ai.next?ic(d.ai.next.pick):"生成中…")+"（不参与上面的投票）"}else fa.hidden=true;
   var fd=$("finday");
   if(d.day&&d.day.next){fd.hidden=false;fd.innerHTML="一天最优参考："+ic(d.day.next.pick)+"（不参与上面的投票）"}else fd.hidden=true;
+  var fl=$("finlong");
+  if(d.long&&d.long.next){fl.hidden=false;fl.innerHTML="15000期最优参考："+ic(d.long.next.pick)+"（不参与上面的投票）"}else fl.hidden=true;
   var fo=$("finauto");
   if(d.auto&&d.auto.next){fo.hidden=false;fo.innerHTML="自动最优参考："+ic(d.auto.next.pick)+"（不参与上面的投票）"}else fo.hidden=true;
   $("ainote").hidden=!d.ai;
@@ -552,7 +612,7 @@ function renderRef(d){
     var x=r.algorithms[k];
     var nm=k==="dragon"?(cfg.mode==="cut"?"斩龙(N="+cfg.n+")":"跟龙(N="+cfg.n+")"):k==="ratio"?"近期占比(M="+cfg.m+")":k==="minority"?"近期少数方(M="+cfg.mn+")":ALG[k];
     return "<tr><td><span class=tl"+tp(k)+">"+nm+"</span></td><td class='res'>"+(x.next?ic(x.next):"-")+"</td><td>"+(x.total?x.hits+"/"+x.total+"（"+x.rate+"%）":"-")+"</td></tr>"
-  }).join("")+(d.ai?preRowHtml(d.ai,"AI","ai","仅统计开启后开奖前已记录的预测"):"")+(d.auto?preRowHtml(d.auto,"自动最优","autorow","仅统计开奖前已存档的真实预测"):"")+(d.day?preRowHtml(d.day,"一天最优","dayrow","仅统计开奖前已存档的真实预测"):"");
+  }).join("")+(d.ai?preRowHtml(d.ai,"AI","ai","仅统计开启后开奖前已记录的预测"):"")+(d.auto?preRowHtml(d.auto,"自动最优","autorow","仅统计开奖前已存档的真实预测"):"")+(d.day?preRowHtml(d.day,"一天最优","dayrow","仅统计开奖前已存档的真实预测"):"")+(d.long?preRowHtml(d.long,"15000期最优","longrow","仅统计开奖前已存档的真实预测"):"");
   var sv=r.current_value?(r.current_streak+" 连"+ic(r.current_value)):"-";
   function st(k,l,v){return "<div><span class=tl"+tp(k)+">"+l+"：</span>"+v+"</div>"}
   $("refstats").innerHTML=st("curstreak","当前连续",sv)+st("longstreak","最长连续",r.longest_streak)+
@@ -564,7 +624,7 @@ function renderRuns(d){
   $("runs").innerHTML="<span class=tl"+tp("longest")+">最长龙</span> "+ic("单")+"<span class=lnk data-r=single>"+u.single.len+"期</span> / "+ic("双")+"<span class=lnk data-r=double>"+u.double.len+"期</span> · <span class=tl"+tp("alt")+">最大连跳</span> <span class=lnk data-r=alternating>"+u.alternating.len+"期</span>";
   $("runs").querySelectorAll(".lnk").forEach(function(a){a.onclick=function(){var x=u[a.getAttribute("data-r")];jump("block",x.start,x.len)}});
 }
-var scrollKeys={block:{k:""},mine:{k:""},ai:{k:""},auto:{k:""},day:{k:""}};
+var scrollKeys={block:{k:""},mine:{k:""},ai:{k:""},auto:{k:""},day:{k:""},long:{k:""},chart:{k:""}};
 function renderBlock(d){
   var g=$("grid");g.innerHTML="";
   var cols=Math.max(d.columns,1),lastRow=0,s=curSrc(d);
@@ -580,7 +640,7 @@ function renderBlock(d){
   var p=document.createElement("div");
   if(nx){
     p.className="pred "+cls(nx);p.textContent=nx;p.title=SRCN[s]+"：对下一期的预测（仅供参考）";
-  }else if(s!=="input"){p.className="mk";p.textContent="…";p.title=s==="ai"?"AI 预测生成中":(s==="day"?"一天最优":"自动最优")+"需要至少 300 期历史"}
+  }else if(s!=="input"){p.className="mk";p.textContent="…";p.title=s==="ai"?"AI 预测生成中":(s==="day"?"一天最优":s==="long"?"15000期最优":"自动最优")+"需要至少 300 期历史"}
   if(p.className){p.setAttribute("data-b",d.next_draw_block||"");p.setAttribute("data-p","1");p.style.gridColumn=cols+1;p.style.gridRow=lastRow+2;g.appendChild(p)}
   followEnd($("road"),limit+":"+d.latest,scrollKeys.block);
   $("meta").textContent="近 "+d.count+" 期（已记录 "+d.total_recorded+" 期）"+(d.latest?" · 最新开奖块 #"+d.latest:"")+(d.next_draw_block?" · 下一开奖块 #"+d.next_draw_block:"");
@@ -596,7 +656,7 @@ function trendHtml(m,nextPick,nextBlock,kind){
   }).join("");
   /* the last cell: the pending prediction for the next period (blinking) */
   if(nextPick)cells+="<div class='pred "+cls(nextPick)+"' data-p=1 data-b="+(nextBlock||"")+" title='下一期预测（仅供参考）'>"+nextPick+"</div>";
-  else if(kind==="ai"||kind==="auto"||kind==="day")cells+="<div class=mk data-p=1 data-b="+(nextBlock||"")+" title='"+(kind==="ai"?"AI 预测生成中":(kind==="day"?"一天最优":"自动最优")+"需要至少 300 期历史")+"'>…</div>";
+  else if(kind==="ai"||kind==="auto"||kind==="day"||kind==="long")cells+="<div class=mk data-p=1 data-b="+(nextBlock||"")+" title='"+(kind==="ai"?"AI 预测生成中":(kind==="day"?"一天最优":kind==="long"?"15000期最优":"自动最优")+"需要至少 300 期历史")+"'>…</div>";
   return cells;
 }
 function icw(win){return win?"<i class='ic s'>✓</i>":"<i class='ic d'>✗</i>"}
@@ -616,12 +676,14 @@ var PANE={
  ai:{fold:"afold",body:"abody",arr:"aarr",card:"aicard",sum:"asum",grid:"agrid",stat:"astat",meta:"ameta",road:"aroad"},
  auto:{fold:"ofold",body:"obody",arr:"oarr",card:"ocard",sum:"osum",grid:"ogrid",stat:"ostat",meta:"ometa",road:"oroad"},
  day:{fold:"dfold",body:"dbody",arr:"darr",card:"dcard",sum:"dsum",grid:"dgrid",stat:"dstat",meta:"dmeta",road:"droad"},
+ long:{fold:"lfold",body:"lbody",arr:"larr",card:"lcard",sum:"lsum",grid:"lgrid",stat:"lstat",meta:"lmeta",road:"lroad"},
+ chart:{fold:"cfold",body:"cbody",arr:"carr"},
  mine:{fold:"mfold",body:"mbody",arr:"marr"}
 };
 function setOpen(pane,on){
   openS[pane]=!!on;localStorage.setItem(K+"open."+pane,on?"1":"0");
   syncFold(pane);
-  if(on){scrollKeys[pane].k="";if(lastData){if(pane==="mine")renderMine(lastData);else renderPre(lastData,pane)}load(true)}
+  if(on){scrollKeys[pane].k="";if(pane==="chart")chartKey="";if(lastData){if(pane==="mine")renderMine(lastData);else if(pane==="chart")renderChart(lastData);else renderPre(lastData,pane)}load(true)}
 }
 function syncFold(pane){
   var P=PANE[pane],on=openS[pane];
@@ -653,7 +715,7 @@ function renderPre(d,kind){
   var P=PANE[kind],a=d[kind],card=$(P.card);
   if(!a){card.hidden=true;return}
   card.hidden=false;
-  var t=a.trend,nx=a.next?a.next.pick:null,w=a.window,lim=kind==="ai"?ailimit:kind==="day"?daylimit:autolimit,nm=kind==="ai"?"AI":kind==="day"?"一天最优":"自动最优";
+  var t=a.trend,nx=a.next?a.next.pick:null,w=a.window,lim=kind==="ai"?ailimit:kind==="day"?daylimit:kind==="long"?longlimit:autolimit,nm=kind==="ai"?"AI":kind==="day"?"一天最优":kind==="long"?"15000期最优":"自动最优";
   if(kind==="ai")$("aititle").textContent="AI走势";
   $(P.sum).innerHTML=sumLine(nx,t||(w&&w.total?w:null),t?lim:(w?w.limit:0));
   if(!openS[kind]||!t)return;     /* collapsed: no rendering of the road */
@@ -662,6 +724,37 @@ function renderPre(d,kind){
   $(P.meta).textContent="近 "+t.count+" 期，其中已有"+nm+"记录 "+t.total+" 期（· 表示当期没有记录，只统计开奖前已存档的预测）"+(nx?" · 最右侧闪烁为下一期"+nm+"预测："+nx:"");
   followEnd($(P.road),lim+":"+d.latest,scrollKeys[kind]);
 }
+/* ---------- 常用走势图 (classic trend tables of the hash last digit) ---------- */
+function chartCell(g,col,j,digit){
+  var c=g.key==="digit"?(digit%2?"c0":"c1"):"c"+(j%3);
+  return "<i class='cb "+c+"'>"+esc(col.label)+"</i>";
+}
+function renderChart(d){
+  var c=d.chart,box=$("ctable");
+  if(!c){if(!openS.chart)$("csum").textContent="";return}
+  var g=null;c.groups.forEach(function(x){if(x.key===chartG)g=x});if(!g)g=c.groups[0];
+  var hot=g.columns.slice().sort(function(a,b){return b.hits-a.hits})[0],cold=g.columns.slice().sort(function(a,b){return b.cur_miss-a.cur_miss})[0];
+  $("csum").textContent="近 "+c.count+" 期 · "+g.title+(c.count?" · 最热 "+hot.label+"（"+hot.hits+"次）· 遗漏最久 "+cold.label+"（"+cold.cur_miss+"期）":"");
+  document.querySelectorAll("#ctabs .tab").forEach(function(b){b.className="tab"+(b.getAttribute("data-g")===g.key?" on":"")});
+  if(!openS.chart)return;
+  var cols=g.columns,miss=cols.map(function(){return 0});
+  var head="<thead><tr><th>区块</th><th>末位</th>"+cols.map(function(col){return "<th>"+esc(col.label)+"</th>"}).join("")+"</tr></thead>";
+  var body=c.items.map(function(it){
+    var tds=cols.map(function(col,j){
+      if(col.digits.indexOf(it.digit)>=0){miss[j]=0;return "<td>"+chartCell(g,col,j,it.digit)+"</td>"}
+      miss[j]++;return "<td class=ms>"+miss[j]+"</td>";
+    }).join("");
+    return "<tr><td class=bk title='#"+it.block+" "+esc(it.time||"")+"'>"+String(it.block).slice(-6)+"</td><td><b>"+it.digit+"</b></td>"+tds+"</tr>";
+  }).join("");
+  function frow(label,key){return "<tr><td colspan=2>"+label+"</td>"+cols.map(function(col){var v=col[key];return "<td>"+(v===null||v===undefined?"-":v)+"</td>"}).join("")+"</tr>"}
+  var foot="<tfoot>"+frow("出现次数","hits")+frow("出现率%","rate")+frow("当前遗漏","cur_miss")+frow("平均遗漏","avg_miss")+frow("最大遗漏","max_miss")+frow("最大连出","max_streak")+"</tfoot>";
+  box.innerHTML=head+"<tbody>"+body+"</tbody>"+foot;
+  $("cmeta").textContent="近 "+c.count+" 期（最上面最早，最下面最新；末位数字取自区块哈希）";
+  var key=g.key+":"+c.limit+":"+(c.items.length?c.items[c.items.length-1].block:"");
+  if(key!==chartKey){chartKey=key;var w=$("cwrap");w.scrollTop=w.scrollHeight}
+}
+function setChartG(v){chartG=v;localStorage.setItem(K+"chart.g",v);chartKey="";if(lastData)renderChart(lastData)}
+function setChartN(n){chartN=clamp(n,50,1,2000);localStorage.setItem(K+"chart.n",chartN);mark("cperiods",chartN);chartKey="";load(true)}
 function renderStats(d){
   var t=d&&d.stats;if(!t)return;
   var m={vsHu:t.history_uses,vsHp:t.history_users,vsTu:t.today_uses,vsTp:t.today_users,vsOn:t.online};
@@ -681,7 +774,7 @@ function render(d){
   var autoPending=autoOn&&d.latest&&(autoBusy||d.latest!==autoLatest);
   rememberAll(d,autoPending);
   renderCur(d);renderBlock(d);
-  renderMine(d);renderPre(d,"ai");renderPre(d,"auto");renderPre(d,"day");
+  renderMine(d);renderPre(d,"ai");renderPre(d,"auto");renderPre(d,"day");renderPre(d,"long");renderChart(d);
   applyHl();
   if(autoPending&&!autoBusy)autoRun(d.latest);
   if(pendingJump&&openS[pendingJump.pane]&&(pendingJump.pane==="mine"?d.my_trend:d[pendingJump.pane]&&d[pendingJump.pane].trend)){var pj=pendingJump;pendingJump=null;jump(pj.pane,pj.start,pj.len)}
@@ -691,13 +784,14 @@ function load(force){
   var now=Date.now();
   if(now<pauseUntil){clearTimeout(pauseTimer);pauseTimer=setTimeout(function(){load(force)},pauseUntil-now+30);return}
   if(busy){if(force)again=true;return}busy=true;
-  var q="/api/tron-draw?limit="+(limit==="all"?"all":limit)+"&streak_n="+cfg.n+"&recent_m="+cfg.m+"&mode="+cfg.mode+"&minority_m="+cfg.mn+"&mine_limit="+(openS.mine?(mine==="all"?"all":mine):0)+"&ai_limit="+(openS.ai?(ailimit==="all"?"all":ailimit):0)+"&auto_limit="+(openS.auto?(autolimit==="all"?"all":autolimit):0)+"&day_limit="+(openS.day?(daylimit==="all"?"all":daylimit):0);
+  var q="/api/tron-draw?limit="+(limit==="all"?"all":limit)+"&streak_n="+cfg.n+"&recent_m="+cfg.m+"&mode="+cfg.mode+"&minority_m="+cfg.mn+"&mine_limit="+(openS.mine?(mine==="all"?"all":mine):0)+"&ai_limit="+(openS.ai?(ailimit==="all"?"all":ailimit):0)+"&auto_limit="+(openS.auto?(autolimit==="all"?"all":autolimit):0)+"&day_limit="+(openS.day?(daylimit==="all"?"all":daylimit):0)+"&long_limit="+(openS.long?(longlimit==="all"?"all":longlimit):0)+"&chart_limit="+(openS.chart?chartN:0);
   fetch(q,{cache:"no-store"}).then(function(r){return r.json()}).then(render).catch(function(){}).then(function(){busy=false;if(again){again=false;load()}});
 }
 function asView(n){return n==="all"?"all":Math.max(1,parseInt(n,10)||100)}
 function setLimit(n){limit=asView(n);localStorage.setItem("trondraw.limit",limit);mark("periods",limit);load()}
 function setMine(n){mine=asView(n);localStorage.setItem(K+"mine",mine);mark("mperiods",mine);load()}
 function setAuto(n){autolimit=asView(n);localStorage.setItem(K+"autolimit",autolimit);mark("operiods",autolimit);mark("dperiods",daylimit);load()}
+function setLong(n){longlimit=asView(n);localStorage.setItem(K+"longlimit",longlimit);mark("lperiods",longlimit);load()}
 function setDay(n){daylimit=asView(n);localStorage.setItem(K+"daylimit",daylimit);mark("dperiods",daylimit);load()}
 function setAi(n){ailimit=asView(n);localStorage.setItem(K+"ailimit",ailimit);mark("aperiods",ailimit);load()}
 function btnView(b){var n=b.getAttribute("data-n");return n==="all"?n:parseInt(n,10)}
@@ -705,18 +799,23 @@ document.querySelectorAll("#periods button[data-n]").forEach(function(b){b.oncli
 document.querySelectorAll("#mperiods button[data-n]").forEach(function(b){b.onclick=function(){setMine(btnView(b))}});
 document.querySelectorAll("#operiods button[data-n]").forEach(function(b){b.onclick=function(){setAuto(btnView(b))}});
 document.querySelectorAll("#dperiods button[data-n]").forEach(function(b){b.onclick=function(){setDay(btnView(b))}});
+document.querySelectorAll("#lperiods button[data-n]").forEach(function(b){b.onclick=function(){setLong(btnView(b))}});
+document.querySelectorAll("#cperiods button[data-n]").forEach(function(b){b.onclick=function(){setChartN(btnView(b))}});
+document.querySelectorAll("#ctabs .tab").forEach(function(b){b.onclick=function(){setChartG(b.getAttribute("data-g"))}});
 document.querySelectorAll("#aperiods button[data-n]").forEach(function(b){b.onclick=function(){setAi(btnView(b))}});
 $("go").onclick=function(){var v=parseInt($("custom").value,10);if(v>0)setLimit(v)};
 $("mgo").onclick=function(){var v=parseInt($("mcustom").value,10);if(v>0)setMine(v)};
 $("ogo").onclick=function(){var v=parseInt($("ocustom").value,10);if(v>0)setAuto(v)};
 $("dgo").onclick=function(){var v=parseInt($("dcustom").value,10);if(v>0)setDay(v)};
+$("lgo").onclick=function(){var v=parseInt($("lcustom").value,10);if(v>0)setLong(v)};
 $("ago").onclick=function(){var v=parseInt($("acustom").value,10);if(v>0)setAi(v)};
 $("custom").onkeydown=function(e){if(e.key==="Enter")$("go").onclick()};
 $("mcustom").onkeydown=function(e){if(e.key==="Enter")$("mgo").onclick()};
 $("ocustom").onkeydown=function(e){if(e.key==="Enter")$("ogo").onclick()};
 $("dcustom").onkeydown=function(e){if(e.key==="Enter")$("dgo").onclick()};
+$("lcustom").onkeydown=function(e){if(e.key==="Enter")$("lgo").onclick()};
 $("acustom").onkeydown=function(e){if(e.key==="Enter")$("ago").onclick()};
-watchRoad($("road"));watchRoad($("mroad"));watchRoad($("aroad"));watchRoad($("oroad"));watchRoad($("droad"));
+watchRoad($("road"));watchRoad($("mroad"));watchRoad($("aroad"));watchRoad($("oroad"));watchRoad($("droad"));watchRoad($("lroad"));
 function saveCfg(){
   cfg.n=clamp($("setn").value,3,2,50);cfg.m=clamp($("setm").value,100,1,200);cfg.mn=clamp($("setmn").value,20,1,200);cfg.mode=$("setmode").value==="cut"?"cut":"follow";
   localStorage.setItem(K+"n",cfg.n);localStorage.setItem(K+"m",cfg.m);localStorage.setItem(K+"mn",cfg.mn);localStorage.setItem(K+"mode",cfg.mode);
@@ -807,7 +906,7 @@ $("autobtn").onclick=function(){
 };
 autoMark();
 $("setn").onchange=$("setm").onchange=$("setmn").onchange=$("setmode").onchange=saveCfg;
-bindFold("ai");bindFold("auto");bindFold("day");bindFold("mine");markSound();mark("periods",limit);mark("mperiods",mine);mark("aperiods",ailimit);mark("operiods",autolimit);markSrc(null);load();
+bindFold("ai");bindFold("auto");bindFold("day");bindFold("long");bindFold("chart");bindFold("mine");markSound();mark("periods",limit);mark("mperiods",mine);mark("aperiods",ailimit);mark("operiods",autolimit);mark("dperiods",daylimit);mark("lperiods",longlimit);mark("cperiods",chartN);markSrc(null);load();
 setInterval(function(){if(!document.hidden)load()},4000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)load()});
 })();

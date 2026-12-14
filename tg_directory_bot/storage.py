@@ -632,6 +632,12 @@ class DirectoryStore(FeatureStoreMixin):
                     params TEXT NOT NULL DEFAULT '',
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
+                CREATE TABLE IF NOT EXISTS tron_long_predictions (
+                    block_number INTEGER PRIMARY KEY,
+                    pick TEXT NOT NULL,
+                    params TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
                 CREATE TABLE IF NOT EXISTS tron_ai_predictions (
                     block_number INTEGER PRIMARY KEY,
                     pick TEXT NOT NULL,
@@ -2279,7 +2285,7 @@ class DirectoryStore(FeatureStoreMixin):
             )
             return cursor.rowcount > 0
 
-    _PRE_TABLES = {"auto": "tron_auto_predictions", "day": "tron_day_predictions"}
+    _PRE_TABLES = {"auto": "tron_auto_predictions", "day": "tron_day_predictions", "long": "tron_long_predictions"}
 
     def _record_pre(self, kind: str, block_number: int, pick: str, params: str) -> bool:
         table = self._PRE_TABLES[kind]
@@ -2369,6 +2375,23 @@ class DirectoryStore(FeatureStoreMixin):
 
     def tron_day_params(self, block_number: int) -> str:
         return self._pre_params("day", block_number)
+
+    # 15000期最优 (same search, newest 15000 periods only)
+    def record_tron_long_prediction(self, block_number: int, pick: str, params: str = "") -> bool:
+        """Store the 15000期最优 prediction for draw block ``block_number`` (write-once, pre-draw only)."""
+        return self._record_pre("long", block_number, pick, params)
+
+    def tron_long_predictions(self, low: int, high: int) -> dict[int, str]:
+        return self._pre_predictions("long", low, high)
+
+    def tron_long_scored(self, low: int = 0, limit: int = 0) -> list[tuple[int, str, str]]:
+        return self._pre_scored("long", low, limit)
+
+    def tron_long_overall(self) -> tuple[int, int]:
+        return self._pre_overall("long")
+
+    def tron_long_params(self, block_number: int) -> str:
+        return self._pre_params("long", block_number)
 
     def tron_ai_scored(self, model: str = "", low: int = 0, limit: int = 0) -> list[tuple[int, str, str]]:
         """(block, pick, result) of stored AI predictions that have a draw result, oldest first.
