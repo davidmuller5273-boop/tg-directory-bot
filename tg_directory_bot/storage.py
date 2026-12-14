@@ -613,6 +613,15 @@ class DirectoryStore(FeatureStoreMixin):
                     block_timestamp_ms INTEGER NOT NULL DEFAULT 0,
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
+                CREATE TABLE IF NOT EXISTS jsft_draws (
+                    minute_ts INTEGER PRIMARY KEY,
+                    issue TEXT NOT NULL,
+                    block_number INTEGER NOT NULL,
+                    block_hash TEXT NOT NULL,
+                    block_timestamp INTEGER NOT NULL DEFAULT 0,
+                    result TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
                 CREATE TABLE IF NOT EXISTS tron_draw_predictions (
                     block_number INTEGER NOT NULL,
                     config TEXT NOT NULL,
@@ -2462,6 +2471,57 @@ class DirectoryStore(FeatureStoreMixin):
                 (max(1, int(limit)),),
             ).fetchall()
         return list(reversed(rows))
+
+    # 币安极速飞艇 draws (BSC block hash → ten finishing cars), one per UTC minute
+    def record_jsft_draw(
+        self, minute_ts: int, issue: str, block_number: int, block_hash: str, block_timestamp: int,
+        result: list[int],
+    ) -> bool:
+        if sorted(result) != list(range(1, 11)) or int(minute_ts) <= 0:
+            return False
+        with self.connect() as conn:
+            cursor = conn.execute(
+                """INSERT OR IGNORE INTO jsft_draws
+                   (minute_ts, issue, block_number, block_hash, block_timestamp, result)
+                   VALUES (?, ?, ?, ?, ?, ?)""",
+                (int(minute_ts), str(issue), int(block_number), str(block_hash).strip().casefold(),
+                 int(block_timestamp), ",".join(str(n) for n in result)),
+            )
+            return cursor.rowcount > 0
+
+    def jsft_recent(self, limit: int) -> list[dict]:
+        """Latest `limit` draws, oldest first; result is a list of ten car numbers (冠军 first)."""
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM jsft_draws ORDER BY minute_ts DESC LIMIT ?", (max(1, int(limit)),),
+            ).fetchall()
+        return [
+            {
+                "minute_ts": int(r["minute_ts"]), "issue": str(r["issue"]),
+                "block_number": int(r["block_number"]), "block_hash": str(r["block_hash"]),
+                "result": [int(n) for n in str(r["result"]).split(",")],
+            }
+            for r in reversed(rows)
+        ]
+
+    def jsft_existing(self, low: int, high: int) -> set[int]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT minute_ts FROM jsft_draws WHERE minute_ts BETWEEN ? AND ?", (int(low), int(high)),
+            ).fetchall()
+        return {int(r["minute_ts"]) for r in rows}
+
+    def jsft_total(self) -> int:
+        with self.connect() as conn:
+            return int(conn.execute("SELECT COUNT(*) AS n FROM jsft_draws").fetchone()["n"])
+
+    def jsft_floor(self) -> int:
+        with self.connect() as conn:
+            row = conn.execute("SELECT value FROM settings WHERE key='jsft_floor'").fetchone()
+        return int(row["value"]) if row and str(row["value"]).isdigit() else 0
+
+    def set_jsft_floor(self, minute_ts: int) -> None:
+        self.set_setting("jsft_floor", str(int(minute_ts)))
 
     def tron_draw_total(self) -> int:
         with self.connect() as conn:

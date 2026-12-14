@@ -43,6 +43,12 @@ class Config:
     tron_draw_initial_backfill: int = 500
     tron_draw_max_backfill: int = 20000
     tron_draw_backfill_per_step: int = 3
+    # 币安极速飞艇 trend charts: draws derived from public BSC block hashes (no API key)
+    jsft_chart: bool = True
+    bsc_rpc_url: str = "https://bsc-dataseed.bnbchain.org"
+    bsc_rpc_fallbacks: tuple[str, ...] = ()
+    jsft_initial_backfill: int = 600
+    jsft_max_backfill: int = 4320
     # AI reference (OpenAI-compatible relay). The key stays server side: it is never
     # part of repr() / API output / logs. Feature is off while ai_api_key is empty.
     ai_api_key: str = field(default="", repr=False)
@@ -208,6 +214,11 @@ def load_config(env_file: str | Path | None = ".env", require_bot_token: bool = 
         tron_draw_initial_backfill=int(_float_env("TRON_DRAW_INITIAL_BACKFILL", 500, 1)),
         tron_draw_max_backfill=int(_float_env("TRON_DRAW_MAX_BACKFILL", 20000, 1)),
         tron_draw_backfill_per_step=int(_float_env("TRON_DRAW_BACKFILL_PER_STEP", 3, 1)),
+        jsft_chart=os.getenv("JSFT_CHART", "1").strip().casefold() not in {"0", "false", "no", "off"},
+        bsc_rpc_url=(os.getenv("BSC_RPC_URL", "").strip() or "https://bsc-dataseed.bnbchain.org").rstrip("/"),
+        bsc_rpc_fallbacks=tuple(item.rstrip("/") for item in _csv(os.getenv("BSC_RPC_FALLBACKS"))),
+        jsft_initial_backfill=int(_float_env("JSFT_INITIAL_BACKFILL", 600, 1)),
+        jsft_max_backfill=int(_float_env("JSFT_MAX_BACKFILL", 4320, 1)),
         ai_api_key=os.getenv("AI_API_KEY", "").strip(),
         ai_base_url=(os.getenv("AI_BASE_URL", "").strip() or "https://api.mixroute.ai/v1").rstrip("/"),
         ai_model=os.getenv("AI_MODEL", "").strip() or "gpt-4.1-mini",

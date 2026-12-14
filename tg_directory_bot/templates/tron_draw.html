@@ -121,13 +121,15 @@ table.chart td.ms{color:#c0c6cf;font-size:11px}
 table.chart td.bk{color:var(--muted)}
 table.chart .cb{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 3px;border-radius:10px;color:#fff;font-style:normal;font-weight:700;font-size:12px}
 .chart .c0{background:var(--single)}.chart .c1{background:var(--double)}.chart .c2{background:#364fc7}
-#ctabs{flex-wrap:wrap;gap:4px 14px;margin-top:8px}
+#ctabs,#jtabs{flex-wrap:wrap;gap:4px 14px;margin-top:8px}
+table.chart thead th.g1{height:24px}table.chart thead tr+tr th{top:24px}
+table.chart td.vl{font-weight:700}table.chart td.rs{font-size:10px;color:var(--muted);white-space:nowrap}
 </style>
 </head>
 <body>
 <div class="wrap">
  <div class="vstats" id="vstats"><div class="vs" data-tk="vsHu"><b id="vsHu">-</b><span>历史使用次数</span></div><div class="vs" data-tk="vsHp"><b id="vsHp">-</b><span>历史用户</span></div><div class="vs" data-tk="vsTu"><b id="vsTu">-</b><span>今日使用次数</span></div><div class="vs" data-tk="vsTp"><b id="vsTp">-</b><span>今日用户</span></div><div class="vs on" data-tk="vsOn"><b id="vsOn">-</b><span>在线用户</span></div></div>
- <nav class="catnav" id="catnav"><a href="#cat-draw">① 开奖走势</a><a href="#cat-chart">② 常用走势图</a><a href="#cat-pred">③ 预测走势</a><a href="#cat-ref">④ 算法参考</a><a href="#cat-recent">⑤ 最近开奖</a></nav>
+ <nav class="catnav" id="catnav"><a href="#cat-draw">① 开奖走势</a><a href="#cat-chart">② 常用走势图</a><a href="#cat-jsft">③ 飞艇走势图</a><a href="#cat-pred">④ 预测走势</a><a href="#cat-ref">⑤ 算法参考</a><a href="#cat-recent">⑥ 最近开奖</a></nav>
  <h2 class="cat" id="cat-draw">① 开奖走势</h2>
  <div class="card">
   <div class="head"><h1>波场一分单双 开奖走势</h1></div>
@@ -158,7 +160,20 @@ table.chart .cb{display:inline-flex;align-items:center;justify-content:center;mi
   <div class="note">走势图按「哈希末位数字」统计：号码走势看 0~9 每个数字；单双 1/3/5/7/9 为单、0/2/4/6/8 为双；大小 5~9 为大、0~4 为小；质合 1/2/3/5/7 为质、0/4/6/8/9 为合；012路 按除以 3 的余数分（0/3/6/9 为0路，1/4/7 为1路，2/5/8 为2路）。格子里的数字是遗漏（距上次开出隔了几期），彩色圆为当期开出。底部为所选期数的统计。开奖随机，仅供参考。</div>
   </div>
  </div>
- <h2 class="cat" id="cat-pred">③ 预测走势</h2>
+ <h2 class="cat" id="cat-jsft">③ 飞艇走势图</h2>
+ <div class="card" id="jcard">
+  <div class="fold" id="jfold" role="button" tabindex="0" aria-expanded="true"><span class="sec" data-tk="foldJsft">币安极速飞艇走势图 <span class="arr" id="jarr">▼</span></span><span class="sum" id="jsum"></span></div>
+  <div id="jbody">
+  <div class="tabs" id="jtabs"><button class="tab on" type="button" data-g="p1">冠军</button><button class="tab" type="button" data-g="p2">亚军</button><button class="tab" type="button" data-g="p3">第三名</button><button class="tab" type="button" data-g="p4">第四名</button><button class="tab" type="button" data-g="p5">第五名</button><button class="tab" type="button" data-g="p6">第六名</button><button class="tab" type="button" data-g="p7">第七名</button><button class="tab" type="button" data-g="p8">第八名</button><button class="tab" type="button" data-g="p9">第九名</button><button class="tab" type="button" data-g="p10">第十名</button><button class="tab" type="button" data-g="sum">冠亚和</button><button class="tab" type="button" data-g="lh">龙虎</button></div>
+  <div class="periods" id="jperiods">
+   <button data-n="30">30</button><button data-n="50" class="on">50</button><button data-n="100">100</button><button data-n="200">200</button><button data-n="500">500</button>
+  </div>
+  <div class="chartwrap" id="jwrap"><table class="chart" id="jtable"></table></div>
+  <div class="muted" id="jmeta"></div>
+  <div class="note">币安极速飞艇每分钟一期，开奖号码由 BSC 链上区块哈希按固定规则算出（与机器人推送的飞艇是同一份数据）。每个名次看三块：号码分布（1~10 哪辆车）、大小（6~10 为大，1~5 为小）、单双；冠亚和 = 冠军号码 + 亚军号码（3~19，12~19 为大、3~11 为小，奇数为单、偶数为双）；龙虎看第1~5名对第10~6名：冠军对第十名、亚军对第九名……号码大的一方为龙、小的为虎。格子里的数字是遗漏（距上次开出隔了几期），彩色圆为当期开出，底部为所选期数的统计。开奖随机，仅供参考。</div>
+  </div>
+ </div>
+ <h2 class="cat" id="cat-pred">④ 预测走势</h2>
  <div class="card" id="aicard" hidden>
   <div class="fold" id="afold" role="button" tabindex="0" aria-expanded="false"><span class="sec" data-tk="foldAi"><span id="aititle">AI走势</span> <span class="arr" id="aarr">▶</span></span><span class="sum" id="asum"></span></div>
   <div id="abody" hidden>
@@ -223,7 +238,7 @@ table.chart .cb{display:inline-flex;align-items:center;justify-content:center;mi
   <div class="muted" id="mmeta"></div>
   </div>
  </div>
- <h2 class="cat" id="cat-ref">④ 算法参考</h2>
+ <h2 class="cat" id="cat-ref">⑤ 算法参考</h2>
  <div class="card ref">
   <div class="head"><strong class="tl" data-tk="thRef">参考</strong><span class="muted" id="refnext">下一期参考方向</span></div>
   <div class="fin"><div><div class="muted tl" data-tk="final">最终预测（输入参数）</div><div class="big" id="finbig">-</div></div><div class="sums" id="finsums"></div><div class="sums" id="finai" hidden></div><div class="sums" id="finauto" hidden></div><div class="sums" id="finday" hidden></div><div class="sums" id="finlong" hidden></div></div>
@@ -244,7 +259,7 @@ table.chart .cb{display:inline-flex;align-items:center;justify-content:center;mi
   <div class="note">开奖为哈希末位，单双各约50%，各算法命中率理论上也约50%，统计仅供参考，不保证命中。回测为逐期向前：每期只用该期之前的数据。</div>
   <div class="ai" id="ainote" hidden>AI参考仅为统计分析，开奖随机，不保证命中。AI 的命中率只统计开启之后、开奖前已记录的预测。</div>
  </div>
- <h2 class="cat" id="cat-recent">⑤ 最近开奖</h2>
+ <h2 class="cat" id="cat-recent">⑥ 最近开奖</h2>
  <div class="card" id="recentcard">
   <strong>最近开奖</strong>
   <table><thead><tr><th>区块</th><th>哈希（末位数字加粗）</th><th>结果</th></tr></thead><tbody id="recent"></tbody></table>
@@ -267,8 +282,9 @@ function viewLimit(v,d){return (v==="all")?"all":clamp(v,d,1,1e15)}   /* no 5000
 var limit=viewLimit(localStorage.getItem("trondraw.limit"),100);
 var mine=viewLimit(ls("mine","100"),100),ailimit=viewLimit(ls("ailimit","100"),100);
 var autolimit=viewLimit(ls("autolimit","100"),100),daylimit=viewLimit(ls("daylimit","100"),100),longlimit=viewLimit(ls("longlimit","100"),100);
-var openS={ai:ls("open.ai","0")==="1",auto:ls("open.auto","0")==="1",day:ls("open.day","0")==="1",long:ls("open.long","0")==="1",mine:ls("open.mine","0")==="1",chart:ls("open.chart","1")==="1"},pendingJump=null,mineLast=null;
+var openS={ai:ls("open.ai","0")==="1",auto:ls("open.auto","0")==="1",day:ls("open.day","0")==="1",long:ls("open.long","0")==="1",mine:ls("open.mine","0")==="1",chart:ls("open.chart","1")==="1",jsft:ls("open.jsft","1")==="1"},pendingJump=null,mineLast=null;
 var CHART_G=["digit","oe","bs","pc","r012"],chartG=(function(v){return CHART_G.indexOf(v)>=0?v:"digit"})(ls("chart.g","digit")),chartN=clamp(ls("chart.n","50"),50,1,2000),chartKey="";
+var JSFT_TABS=["p1","p2","p3","p4","p5","p6","p7","p8","p9","p10","sum","lh"],jsftTab=(function(v){return JSFT_TABS.indexOf(v)>=0?v:"p1"})(ls("jsft.tab","p1")),jsftN=clamp(ls("jsft.n","50"),50,1,1000),jsftKey="";
 var autoOn=ls("auto","0")==="1",autoLatest=null,autoBusy=false;
 var busy=false,again=false,soundOn=ls("sound","0")==="1";
 var ALG={trend:"顺势",dragon:"跟龙/斩龙",ratio:"近期占比",minority:"近期少数方"};
@@ -328,6 +344,7 @@ var TIP={
  foldAuto:"自动最优走势：每期开奖前，只用该期之前的历史自动选出最佳设置做的预测，开奖前存档、事后不能改，开奖后核对。从零开始慢慢累积，是真实记录。点一下展开或收起。",
  foldDay:"一天最优算法走势：每期开奖前，只用该期之前最近 1440 期（约一天）的历史自动选出最佳设置做的预测，开奖前存档、事后不能改，开奖后核对。从零开始慢慢累积，是真实记录。点一下展开或收起。",
  foldLong:"15000期最优算法走势：每期开奖前，用该期之前最近 15000 期的历史自动选出最佳设置做的预测，开奖前存档、事后不能改，开奖后核对。从零开始慢慢累积，是真实记录。点一下展开或收起。",
+ foldJsft:"币安极速飞艇走势图：每分钟一期，号码由 BSC 区块哈希算出，和机器人推送的飞艇同一份数据。分冠军~第十名（号码分布 / 大小 / 单双）、冠亚和、龙虎。格子里的数字是遗漏期数，彩色圆是当期开出。点一下展开或收起。",
  foldChart:"常用走势图：按哈希末位数字画的经典走势表，分号码 / 单双 / 大小 / 质合 / 012路 五类。格子里的数字是遗漏期数，彩色圆是当期开出。点一下展开或收起。",
  gdigit:"号码走势：0~9 每个末位数字一列，彩色圆＝这一期开出的数字，其他格子是这个数字已经多少期没开（遗漏）。",
  goe:"单双走势：1/3/5/7/9 为单，0/2/4/6/8 为双。",
@@ -624,7 +641,7 @@ function renderRuns(d){
   $("runs").innerHTML="<span class=tl"+tp("longest")+">最长龙</span> "+ic("单")+"<span class=lnk data-r=single>"+u.single.len+"期</span> / "+ic("双")+"<span class=lnk data-r=double>"+u.double.len+"期</span> · <span class=tl"+tp("alt")+">最大连跳</span> <span class=lnk data-r=alternating>"+u.alternating.len+"期</span>";
   $("runs").querySelectorAll(".lnk").forEach(function(a){a.onclick=function(){var x=u[a.getAttribute("data-r")];jump("block",x.start,x.len)}});
 }
-var scrollKeys={block:{k:""},mine:{k:""},ai:{k:""},auto:{k:""},day:{k:""},long:{k:""},chart:{k:""}};
+var scrollKeys={block:{k:""},mine:{k:""},ai:{k:""},auto:{k:""},day:{k:""},long:{k:""},chart:{k:""},jsft:{k:""}};
 function renderBlock(d){
   var g=$("grid");g.innerHTML="";
   var cols=Math.max(d.columns,1),lastRow=0,s=curSrc(d);
@@ -678,12 +695,13 @@ var PANE={
  day:{fold:"dfold",body:"dbody",arr:"darr",card:"dcard",sum:"dsum",grid:"dgrid",stat:"dstat",meta:"dmeta",road:"droad"},
  long:{fold:"lfold",body:"lbody",arr:"larr",card:"lcard",sum:"lsum",grid:"lgrid",stat:"lstat",meta:"lmeta",road:"lroad"},
  chart:{fold:"cfold",body:"cbody",arr:"carr"},
+ jsft:{fold:"jfold",body:"jbody",arr:"jarr"},
  mine:{fold:"mfold",body:"mbody",arr:"marr"}
 };
 function setOpen(pane,on){
   openS[pane]=!!on;localStorage.setItem(K+"open."+pane,on?"1":"0");
   syncFold(pane);
-  if(on){scrollKeys[pane].k="";if(pane==="chart")chartKey="";if(lastData){if(pane==="mine")renderMine(lastData);else if(pane==="chart")renderChart(lastData);else renderPre(lastData,pane)}load(true)}
+  if(on){scrollKeys[pane].k="";if(pane==="chart")chartKey="";if(pane==="jsft")jsftKey="";if(lastData){if(pane==="mine")renderMine(lastData);else if(pane==="chart")renderChart(lastData);else if(pane==="jsft")renderJsft(lastData);else renderPre(lastData,pane)}load(true)}
 }
 function syncFold(pane){
   var P=PANE[pane],on=openS[pane];
@@ -735,7 +753,9 @@ function renderChart(d){
   var g=null;c.groups.forEach(function(x){if(x.key===chartG)g=x});if(!g)g=c.groups[0];
   var hot=g.columns.slice().sort(function(a,b){return b.hits-a.hits})[0],cold=g.columns.slice().sort(function(a,b){return b.cur_miss-a.cur_miss})[0];
   $("csum").textContent="近 "+c.count+" 期 · "+g.title+(c.count?" · 最热 "+hot.label+"（"+hot.hits+"次）· 遗漏最久 "+cold.label+"（"+cold.cur_miss+"期）":"");
-  document.querySelectorAll("#ctabs .tab").forEach(function(b){b.className="tab"+(b.getAttribute("data-g")===g.key?" on":"")});
+  document.querySelectorAll("#jperiods button[data-n]").forEach(function(b){b.onclick=function(){setJsftN(btnView(b))}});
+document.querySelectorAll("#jtabs .tab").forEach(function(b){b.onclick=function(){setJsftTab(b.getAttribute("data-g"))}});
+document.querySelectorAll("#ctabs .tab").forEach(function(b){b.className="tab"+(b.getAttribute("data-g")===g.key?" on":"")});
   if(!openS.chart)return;
   var cols=g.columns,miss=cols.map(function(){return 0});
   var head="<thead><tr><th>区块</th><th>末位</th>"+cols.map(function(col){return "<th>"+esc(col.label)+"</th>"}).join("")+"</tr></thead>";
@@ -754,7 +774,46 @@ function renderChart(d){
   if(key!==chartKey){chartKey=key;var w=$("cwrap");w.scrollTop=w.scrollHeight}
 }
 function setChartG(v){chartG=v;localStorage.setItem(K+"chart.g",v);chartKey="";if(lastData)renderChart(lastData)}
-function setChartN(n){chartN=clamp(n,50,1,2000);localStorage.setItem(K+"chart.n",chartN);mark("cperiods",chartN);chartKey="";load(true)}
+function setChartN(n){chartN=clamp(n,50,1,2000);localStorage.setItem(K+"chart.n",chartN);mark("cperiods",chartN);mark("jperiods",jsftN);chartKey="";load(true)}
+/* ---------- 飞艇走势图 (币安极速飞艇, BSC block hash) ---------- */
+function jsftValue(tab,r){
+  if(tab==="sum")return r[0]+r[1];
+  if(tab==="lh")return "";
+  return r[parseInt(tab.slice(1),10)-1];
+}
+function renderJsft(d){
+  var j=d.jsft,box=$("jtable");
+  document.querySelectorAll("#jtabs .tab").forEach(function(b){b.className="tab"+(b.getAttribute("data-g")===jsftTab?" on":"")});
+  if(!j){return}
+  if(j.enabled===false){$("jsum").textContent="";box.innerHTML="";$("jmeta").textContent=j.reason||"飞艇走势图未开启";return}
+  var cols=[];j.groups.forEach(function(g){g.columns.forEach(function(c){cols.push(c)})});
+  var g0=j.groups[0].columns,hot=g0.slice().sort(function(a,b){return b.hits-a.hits})[0],cold=g0.slice().sort(function(a,b){return b.cur_miss-a.cur_miss})[0];
+  $("jsum").textContent=j.count?"近 "+j.count+" 期 · "+j.title+" · 最热 "+hot.label+"（"+hot.hits+"次）· 遗漏最久 "+cold.label+"（"+cold.cur_miss+"期）":"";
+  if(!openS.jsft)return;
+  if(!j.count){box.innerHTML="";$("jmeta").textContent="暂无飞艇数据：服务器正在从 BSC 链上采集（每分钟一期，首次启动会补最近几百期），请稍候。";return}
+  var h1="<tr><th rowspan=2>期号</th><th rowspan=2>"+(jsftTab==="lh"?"开奖号码":jsftTab==="sum"?"冠亚和":"号码")+"</th>"+j.groups.map(function(g,gi){return "<th class=g1 colspan="+g.columns.length+">"+esc(g.title)+"</th>"}).join("")+"</tr>";
+  var h2="<tr>"+cols.map(function(c){return "<th>"+esc(c.label)+"</th>"}).join("")+"</tr>";
+  var gi_of=[];j.groups.forEach(function(g,gi){g.columns.forEach(function(c,k){gi_of.push([gi,k])})});
+  var miss=cols.map(function(){return 0});
+  var body=j.items.map(function(it){
+    var hit={};it.hit.forEach(function(x){hit[x]=1});
+    var tds=cols.map(function(c,x){
+      if(hit[x]){miss[x]=0;var gk=gi_of[x],cl=(gk[0]===0&&jsftTab!=="lh")?"c2":(gk[1]===0?"c1":"c0");return "<td><i class='cb "+cl+"'>"+esc(c.label)+"</i></td>"}
+      miss[x]++;return "<td class=ms>"+miss[x]+"</td>";
+    }).join("");
+    var v=jsftTab==="lh"?"<td class=rs>"+it.result.join(" ")+"</td>":"<td class=vl>"+jsftValue(jsftTab,it.result)+"</td>";
+    return "<tr><td class=bk title='"+esc(it.issue+" "+(it.time||""))+"'>"+String(it.issue).slice(-4)+"</td>"+v+tds+"</tr>";
+  }).join("");
+  function frow(label,key){return "<tr><td colspan=2>"+label+"</td>"+cols.map(function(c){var v=c[key];return "<td>"+(v===null||v===undefined?"-":v)+"</td>"}).join("")+"</tr>"}
+  var foot="<tfoot>"+frow("出现次数","hits")+frow("出现率%","rate")+frow("当前遗漏","cur_miss")+frow("平均遗漏","avg_miss")+frow("最大遗漏","max_miss")+frow("最大连出","max_streak")+"</tfoot>";
+  box.innerHTML="<thead>"+h1+h2+"</thead><tbody>"+body+"</tbody>"+foot;
+  var last=j.items[j.items.length-1];
+  $("jmeta").textContent="近 "+j.count+" 期（最上面最早，最下面最新；期号为当日第几期，鼠标停在期号上看完整期号和时间）· 最新 "+last.issue+" · "+(last.time||"")+"（北京时间）· 已记录 "+j.total_recorded+" 期 · 数据："+j.source;
+  var key=jsftTab+":"+j.limit+":"+last.issue;
+  if(key!==jsftKey){jsftKey=key;var w=$("jwrap");w.scrollTop=w.scrollHeight}
+}
+function setJsftTab(v){jsftTab=v;localStorage.setItem(K+"jsft.tab",v);jsftKey="";load(true)}
+function setJsftN(n){jsftN=clamp(n,50,1,1000);localStorage.setItem(K+"jsft.n",jsftN);mark("jperiods",jsftN);jsftKey="";load(true)}
 function renderStats(d){
   var t=d&&d.stats;if(!t)return;
   var m={vsHu:t.history_uses,vsHp:t.history_users,vsTu:t.today_uses,vsTp:t.today_users,vsOn:t.online};
@@ -774,7 +833,7 @@ function render(d){
   var autoPending=autoOn&&d.latest&&(autoBusy||d.latest!==autoLatest);
   rememberAll(d,autoPending);
   renderCur(d);renderBlock(d);
-  renderMine(d);renderPre(d,"ai");renderPre(d,"auto");renderPre(d,"day");renderPre(d,"long");renderChart(d);
+  renderMine(d);renderPre(d,"ai");renderPre(d,"auto");renderPre(d,"day");renderPre(d,"long");renderChart(d);renderJsft(d);
   applyHl();
   if(autoPending&&!autoBusy)autoRun(d.latest);
   if(pendingJump&&openS[pendingJump.pane]&&(pendingJump.pane==="mine"?d.my_trend:d[pendingJump.pane]&&d[pendingJump.pane].trend)){var pj=pendingJump;pendingJump=null;jump(pj.pane,pj.start,pj.len)}
@@ -784,7 +843,7 @@ function load(force){
   var now=Date.now();
   if(now<pauseUntil){clearTimeout(pauseTimer);pauseTimer=setTimeout(function(){load(force)},pauseUntil-now+30);return}
   if(busy){if(force)again=true;return}busy=true;
-  var q="/api/tron-draw?limit="+(limit==="all"?"all":limit)+"&streak_n="+cfg.n+"&recent_m="+cfg.m+"&mode="+cfg.mode+"&minority_m="+cfg.mn+"&mine_limit="+(openS.mine?(mine==="all"?"all":mine):0)+"&ai_limit="+(openS.ai?(ailimit==="all"?"all":ailimit):0)+"&auto_limit="+(openS.auto?(autolimit==="all"?"all":autolimit):0)+"&day_limit="+(openS.day?(daylimit==="all"?"all":daylimit):0)+"&long_limit="+(openS.long?(longlimit==="all"?"all":longlimit):0)+"&chart_limit="+(openS.chart?chartN:0);
+  var q="/api/tron-draw?limit="+(limit==="all"?"all":limit)+"&streak_n="+cfg.n+"&recent_m="+cfg.m+"&mode="+cfg.mode+"&minority_m="+cfg.mn+"&mine_limit="+(openS.mine?(mine==="all"?"all":mine):0)+"&ai_limit="+(openS.ai?(ailimit==="all"?"all":ailimit):0)+"&auto_limit="+(openS.auto?(autolimit==="all"?"all":autolimit):0)+"&day_limit="+(openS.day?(daylimit==="all"?"all":daylimit):0)+"&long_limit="+(openS.long?(longlimit==="all"?"all":longlimit):0)+"&chart_limit="+(openS.chart?chartN:0)+"&jsft_limit="+(openS.jsft?jsftN:0)+"&jsft_tab="+jsftTab;
   fetch(q,{cache:"no-store"}).then(function(r){return r.json()}).then(render).catch(function(){}).then(function(){busy=false;if(again){again=false;load()}});
 }
 function asView(n){return n==="all"?"all":Math.max(1,parseInt(n,10)||100)}
@@ -906,7 +965,7 @@ $("autobtn").onclick=function(){
 };
 autoMark();
 $("setn").onchange=$("setm").onchange=$("setmn").onchange=$("setmode").onchange=saveCfg;
-bindFold("ai");bindFold("auto");bindFold("day");bindFold("long");bindFold("chart");bindFold("mine");markSound();mark("periods",limit);mark("mperiods",mine);mark("aperiods",ailimit);mark("operiods",autolimit);mark("dperiods",daylimit);mark("lperiods",longlimit);mark("cperiods",chartN);markSrc(null);load();
+bindFold("ai");bindFold("auto");bindFold("day");bindFold("long");bindFold("chart");bindFold("jsft");bindFold("mine");markSound();mark("periods",limit);mark("mperiods",mine);mark("aperiods",ailimit);mark("operiods",autolimit);mark("dperiods",daylimit);mark("lperiods",longlimit);mark("cperiods",chartN);markSrc(null);load();
 setInterval(function(){if(!document.hidden)load()},4000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)load()});
 })();

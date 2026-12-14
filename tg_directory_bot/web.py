@@ -28,6 +28,7 @@ from .tron_draw import (
     CHART_MAX_PERIODS, LONG_PERIODS, record_next_long_prediction, trend_chart,
 )
 from .tron_stats import TronStats, resolve_client_ip
+from . import jsft as jsft_mod
 from .time_utils import beijing_now_text, format_beijing_time, format_beijing_timestamp_ms
 from .validation import parse_submission_payload
 
@@ -96,7 +97,7 @@ def create_app(config: Config) -> FastAPI:
     def tron_draw_payload(
         limit: int, streak_n: int = 3, recent_m: int = 100, mode: str = "follow",
         minority_m: int = 20, mine_limit: int = 0, ai_limit: int = 0, auto_limit: int = 0, day_limit: int = 0,
-        long_limit: int = 0, chart_limit: int = 0,
+        long_limit: int = 0, chart_limit: int = 0, jsft_limit: int = 0, jsft_tab: str = "p1",
     ) -> dict:
         extra = lookback_needed(streak_n, recent_m, minority_m)
         ai_on = bool(config.tron_ai_enabled)
@@ -202,6 +203,7 @@ def create_app(config: Config) -> FastAPI:
             "day": day,
             "long": long_,
             "chart": chart_payload(chart_limit),
+            "jsft": jsft_payload(jsft_limit, jsft_tab),
             "reference": reference,
             "runs": longest_runs([str(row["result"]) for row in rows]),
             "previous": previous,
@@ -236,6 +238,30 @@ def create_app(config: Config) -> FastAPI:
             }
             for row in rows
         ]
+        return out
+
+    def jsft_payload(jsft_limit: int, tab: str) -> dict | None:
+        """飞艇走势图: newest jsft_limit 币安极速飞艇 draws for one tab (冠军..第十名 / 冠亚和 / 龙虎)."""
+        if jsft_limit <= 0:
+            return None
+        tab = tab if tab in jsft_mod.TAB_KEYS else "p1"
+        tabs = [{"key": t["key"], "title": t["title"]} for t in jsft_mod.TABS]
+        if not config.jsft_chart:
+            return {"enabled": False, "reason": "飞艇走势图已关闭（JSFT_CHART=0）", "tabs": tabs}
+        limit = min(int(jsft_limit), jsft_mod.CHART_MAX_PERIODS)
+        raw = store.jsft_recent(limit)
+        rows = [
+            {
+                "issue": row["issue"], "result": row["result"],
+                "time": format_beijing_timestamp_ms(row["minute_ts"] * 1000),
+            }
+            for row in raw
+        ]
+        out = jsft_mod.trend_chart(tab, rows)
+        out.update({
+            "enabled": True, "limit": limit, "tabs": tabs, "total_recorded": store.jsft_total(),
+            "source": "BSC 区块哈希（币安极速飞艇）",
+        })
         return out
 
     def tron_draw_block_detail(block: int, limit: int, params: tuple) -> dict | None:
@@ -283,7 +309,8 @@ def create_app(config: Config) -> FastAPI:
     async def tron_draw_api(
         request: Request, limit: str = "100", streak_n: str = "", recent_m: str = "", mode: str = "",
         minority_m: str = "", mine_limit: str = "0", ai_limit: str = "0", auto_limit: str = "0", day_limit: str = "0",
-        long_limit: str = "0", chart_limit: str = "0", block: str = "",
+        long_limit: str = "0", chart_limit: str = "0", jsft_limit: str = "0", jsft_tab: str = "p1",
+        block: str = "",
     ):
         if not config.tron_draw_stats:
             raise HTTPException(404)
@@ -307,6 +334,9 @@ def create_app(config: Config) -> FastAPI:
             parse_view_limit(limit, total=total), *parse_reference_params(streak_n, recent_m, mode, minority_m),
             mine_limit=mine, ai_limit=ai_n, auto_limit=auto_n, day_limit=day_n, long_limit=long_n,
             chart_limit=chart_n,
+            jsft_limit=min(parse_view_limit(jsft_limit, none_if_zero=True, total=store.jsft_total()),
+                           jsft_mod.CHART_MAX_PERIODS),
+            jsft_tab=str(jsft_tab).strip(),
         )
         # the page's own 4 s poll doubles as the "online" heartbeat (no extra request); never raises
         ip, agent = visitor_of(request)

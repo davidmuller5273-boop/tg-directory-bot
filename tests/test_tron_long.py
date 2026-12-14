@@ -184,7 +184,7 @@ class LongWebTest(unittest.TestCase):
         order = [html.index(f'id="{i}"') for i in ("srcI", "srcO", "srcD", "srcL", "srcA")]
         self.assertEqual(order, sorted(order))
         # categories in order, each section after its heading
-        pos = [html.index(t) for t in ('id="cat-draw"', 'id="grid"', 'id="cat-chart"', 'id="ccard"', 'id="cat-pred"',
+        pos = [html.index(t) for t in ('id="cat-draw"', 'id="grid"', 'id="cat-chart"', 'id="ccard"', 'id="cat-jsft"', 'id="jcard"', 'id="cat-pred"',
                                         'id="ofold"', 'id="dfold"', 'id="lfold"', 'id="mfold"', 'id="cat-ref"',
                                         'id="cat-recent"', 'id="recent"')]
         self.assertEqual(pos, sorted(pos))

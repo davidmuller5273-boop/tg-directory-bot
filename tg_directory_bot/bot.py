@@ -71,6 +71,7 @@ from . import channel_manage
 from . import crypto_alert, crypto_price, life_guide, market_sources, raffle_fair, raffle_parse, settings_wizard, sticker_clone
 from .tron_net import BUSY_MESSAGE, is_busy_error, strip_urls
 from .tron_ai import AiPredictor
+from .jsft import BscClient, JsftRecorder
 from .tron_draw import TronDrawRecorder
 from .tron_scanner import ScanDB, TronBlockScanner, row_transaction, shared_scan_db_path
 from .time_utils import (
@@ -3759,6 +3760,17 @@ async def scan_tron_blocks(context: ContextTypes.DEFAULT_TYPE) -> None:
         logging.info("TRON block scanner waiting: %s", exc)
     except Exception:
         logging.exception("TRON block scanner step failed")
+
+
+async def scan_jsft(context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Mother process only: record 币安极速飞艇 draws (BSC block hashes) for the 飞艇走势图."""
+    recorder = context.application.bot_data.get("jsft_recorder")
+    if recorder is None:
+        return
+    try:
+        await recorder.step()
+    except Exception:
+        logging.exception("币安飞艇 recorder step failed")
 
 
 async def sync_tron_scan(context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -13857,6 +13869,14 @@ def setup_tron_monitoring(application: Application, config: Config, chain: Chain
                 per_step=getattr(config, "tron_draw_backfill_per_step", 3),
             )
             logging.info("TRON 单/双 draw statistics enabled")
+            if getattr(config, "jsft_chart", True):
+                application.bot_data["jsft_recorder"] = JsftRecorder(
+                    application.bot_data["store"],
+                    BscClient((getattr(config, "bsc_rpc_url", "https://bsc-dataseed.bnbchain.org"), *getattr(config, "bsc_rpc_fallbacks", ()))),
+                    initial_backfill=getattr(config, "jsft_initial_backfill", 600),
+                    max_backfill=getattr(config, "jsft_max_backfill", 4320),
+                )
+                logging.info("币安极速飞艇 trend-chart recorder enabled")
         logging.info(
             "TRON block scanner enabled (lag=%s blocks, max catch-up=%s blocks, "
             "USDT source=%s, db=%s)", getattr(config, "tron_scan_lag_blocks", 1),
@@ -14054,6 +14074,10 @@ def build_application(config: Config) -> Application:
     if application.bot_data.get("tron_scanner") is not None:
         application.job_queue.run_repeating(
             scan_tron_blocks, interval=1, first=4, job_kwargs=single_job
+        )
+    if application.bot_data.get("jsft_recorder") is not None:
+        application.job_queue.run_repeating(
+            scan_jsft, interval=2, first=6, job_kwargs=single_job
         )
     application.job_queue.run_repeating(
         process_scheduled_deletions, interval=60, first=25, job_kwargs=single_job
