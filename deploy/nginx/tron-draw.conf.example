@@ -1,4 +1,5 @@
-# 波场 单/双 开奖走势页面：只对外开放 /tron-draw 和 /api/tron-draw，
+# 开奖走势页面（波场单双一分 /tron-draw，币安飞艇一分 /jsft 或 /tron-draw?lottery=jsft）：
+# 只对外开放 /tron-draw、/jsft 和 /api/tron-draw，
 # 其余路径（含后台登录）一律 404。把 example.com 换成你自己的域名。
 server {
     listen 80;
@@ -7,7 +8,7 @@ server {
 
     location = / { return 302 /tron-draw; }
 
-    location = /tron-draw {
+    location ~ ^/(tron-draw|jsft)$ {
         proxy_pass http://127.0.0.1:8080;
         proxy_http_version 1.1;
         proxy_set_header Host $host;

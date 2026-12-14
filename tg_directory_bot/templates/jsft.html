@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>币安飞艇一分 开奖走势</title>
+<style>
+{% include "_draw_css.html" %}</style>
+</head>
+<body>
+<div class="wrap">
+ {% include "_lottery_nav.html" %}
+ <nav class="catnav" id="catnav"><a href="#cat-jsft">① 飞艇走势图</a><a href="#cat-recent">② 最近开奖</a></nav>
+ <h2 class="cat" id="cat-jsft">① 飞艇走势图</h2>
+ <div class="card" id="jcard">
+  <div class="head"><h1>币安飞艇一分 开奖走势</h1></div>
+  <div class="fold" id="jfold" role="button" tabindex="0" aria-expanded="true"><span class="sec">走势图 <span class="arr" id="jarr">▼</span></span><span class="sum" id="jsum"></span></div>
+  <div id="jbody">
+  <div class="tabs" id="jtabs"><button class="tab on" type="button" data-g="p1">冠军</button><button class="tab" type="button" data-g="p2">亚军</button><button class="tab" type="button" data-g="p3">第三名</button><button class="tab" type="button" data-g="p4">第四名</button><button class="tab" type="button" data-g="p5">第五名</button><button class="tab" type="button" data-g="p6">第六名</button><button class="tab" type="button" data-g="p7">第七名</button><button class="tab" type="button" data-g="p8">第八名</button><button class="tab" type="button" data-g="p9">第九名</button><button class="tab" type="button" data-g="p10">第十名</button><button class="tab" type="button" data-g="sum">冠亚和</button><button class="tab" type="button" data-g="lh">龙虎</button></div>
+  <div class="periods" id="jperiods">
+   <button data-n="30">30</button><button data-n="50" class="on">50</button><button data-n="100">100</button><button data-n="200">200</button><button data-n="500">500</button>
+  </div>
+  <div class="chartwrap" id="jwrap"><table class="chart" id="jtable"></table></div>
+  <div class="muted" id="jmeta"></div>
+  <div class="note">币安极速飞艇每分钟一期，开奖号码由 BSC 链上区块哈希按固定规则算出（与机器人推送的飞艇是同一份数据）。每个名次看三块：号码分布（1~10 哪辆车）、大小（6~10 为大，1~5 为小）、单双；冠亚和 = 冠军号码 + 亚军号码（3~19，12~19 为大、3~11 为小，奇数为单、偶数为双）；龙虎看第1~5名对第10~6名：冠军对第十名、亚军对第九名……号码大的一方为龙、小的为虎。格子里的数字是遗漏（距上次开出隔了几期），彩色圆为当期开出，底部为所选期数的统计。开奖随机，仅供参考。</div>
+  </div>
+ </div>
+ <h2 class="cat" id="cat-recent">② 最近开奖</h2>
+ <div class="card" id="recentcard">
+  <strong>最近开奖</strong> <span class="muted">（号码从左到右依次为 冠军、亚军……第十名）</span>
+  <table class="rtab"><thead><tr><th>期号</th><th>时间</th><th>开奖号码</th></tr></thead><tbody id="recent"></tbody></table>
+ </div>
+ <div class="redend">优化建议，请联系上级，谢谢！</div>
+</div>
+<script>
+(function(){
+var K="trondraw.v2.";
+function ls(k,d){var v=localStorage.getItem(K+k);return v===null?d:v}
+function clamp(v,d,lo,hi){v=parseInt(v,10);if(isNaN(v))v=d;return Math.max(lo,Math.min(hi,v))}
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+var JSFT_TABS=["p1","p2","p3","p4","p5","p6","p7","p8","p9","p10","sum","lh"];
+var jsftTab=(function(v){return JSFT_TABS.indexOf(v)>=0?v:"p1"})(ls("jsft.tab","p1")),jsftN=clamp(ls("jsft.n","50"),50,1,1000),jsftKey="",open=ls("open.jsft","1")==="1";
+var busy=false,again=false;
+function mark(box,val){
+  var btns=document.querySelectorAll("#"+box+" button[data-n]");
+  for(var i=0;i<btns.length;i++){btns[i].className=(parseInt(btns[i].getAttribute("data-n"),10)===val)?"on":""}
+}
+function jsftValue(tab,r){
+  if(tab==="sum")return r[0]+r[1];
+  if(tab==="lh")return "";
+  return r[parseInt(tab.slice(1),10)-1];
+}
+function renderJsft(d){
+  var j=d.jsft,box=$("jtable");
+  document.querySelectorAll("#jtabs .tab").forEach(function(b){b.className="tab"+(b.getAttribute("data-g")===jsftTab?" on":"")});
+  if(!j){return}
+  if(j.enabled===false){$("jsum").textContent="";box.innerHTML="";$("jmeta").textContent=j.reason||"飞艇走势图未开启";return}
+  var cols=[];j.groups.forEach(function(g){g.columns.forEach(function(c){cols.push(c)})});
+  var g0=j.groups[0].columns,hot=g0.slice().sort(function(a,b){return b.hits-a.hits})[0],cold=g0.slice().sort(function(a,b){return b.cur_miss-a.cur_miss})[0];
+  $("jsum").textContent=j.count?"近 "+j.count+" 期 · "+j.title+" · 最热 "+hot.label+"（"+hot.hits+"次）· 遗漏最久 "+cold.label+"（"+cold.cur_miss+"期）":"";
+  
+  if(!j.count){box.innerHTML="";$("jmeta").textContent="暂无飞艇数据：服务器正在从 BSC 链上采集（每分钟一期，首次启动会补最近几百期），请稍候。";return}
+  var h1="<tr><th rowspan=2>期号</th><th rowspan=2>"+(jsftTab==="lh"?"开奖号码":jsftTab==="sum"?"冠亚和":"号码")+"</th>"+j.groups.map(function(g,gi){return "<th class=g1 colspan="+g.columns.length+">"+esc(g.title)+"</th>"}).join("")+"</tr>";
+  var h2="<tr>"+cols.map(function(c){return "<th>"+esc(c.label)+"</th>"}).join("")+"</tr>";
+  var gi_of=[];j.groups.forEach(function(g,gi){g.columns.forEach(function(c,k){gi_of.push([gi,k])})});
+  var miss=cols.map(function(){return 0});
+  var body=j.items.map(function(it){
+    var hit={};it.hit.forEach(function(x){hit[x]=1});
+    var tds=cols.map(function(c,x){
+      if(hit[x]){miss[x]=0;var gk=gi_of[x],cl=(gk[0]===0&&jsftTab!=="lh")?"c2":(gk[1]===0?"c1":"c0");return "<td><i class='cb "+cl+"'>"+esc(c.label)+"</i></td>"}
+      miss[x]++;return "<td class=ms>"+miss[x]+"</td>";
+    }).join("");
+    var v=jsftTab==="lh"?"<td class=rs>"+it.result.join(" ")+"</td>":"<td class=vl>"+jsftValue(jsftTab,it.result)+"</td>";
+    return "<tr><td class=bk title='"+esc(it.issue+" "+(it.time||""))+"'>"+String(it.issue).slice(-4)+"</td>"+v+tds+"</tr>";
+  }).join("");
+  function frow(label,key){return "<tr><td colspan=2>"+label+"</td>"+cols.map(function(c){var v=c[key];return "<td>"+(v===null||v===undefined?"-":v)+"</td>"}).join("")+"</tr>"}
+  var foot="<tfoot>"+frow("出现次数","hits")+frow("出现率%","rate")+frow("当前遗漏","cur_miss")+frow("平均遗漏","avg_miss")+frow("最大遗漏","max_miss")+frow("最大连出","max_streak")+"</tfoot>";
+  box.innerHTML="<thead>"+h1+h2+"</thead><tbody>"+body+"</tbody>"+foot;
+  var last=j.items[j.items.length-1];
+  $("jmeta").textContent="近 "+j.count+" 期（最上面最早，最下面最新；期号为当日第几期，鼠标停在期号上看完整期号和时间）· 最新 "+last.issue+" · "+(last.time||"")+"（北京时间）· 已记录 "+j.total_recorded+" 期 · 数据："+j.source;
+  var key=jsftTab+":"+j.limit+":"+last.issue;
+  if(key!==jsftKey){jsftKey=key;var w=$("jwrap");w.scrollTop=w.scrollHeight}
+}
+function setJsftTab(v){jsftTab=v;localStorage.setItem(K+"jsft.tab",v);jsftKey="";load(true)}
+function setJsftN(n){jsftN=clamp(n,50,1,1000);localStorage.setItem(K+"jsft.n",jsftN);mark("jperiods",jsftN);jsftKey="";load(true)}
+
+function renderRecent(j){
+  var rows=(j&&j.recent)||[];
+  $("recent").innerHTML=rows.length?rows.map(function(it){
+    return "<tr><td class=n>"+esc(it.issue)+"</td><td class=t>"+esc((it.time||"").slice(5,16))+"</td><td>"+it.result.map(function(n){return "<i class='pk pk"+n+"'>"+n+"</i>"}).join("")+"</td></tr>";
+  }).join(""):"<tr><td colspan=3 class=muted>暂无数据</td></tr>";
+}
+function render(d){
+  var j=d&&d.jsft;if(!j)return;
+  renderRecent(j);
+  if(j.folded){$("jsum").textContent="";return}
+  renderJsft(d);
+}
+function syncFold(){$("jbody").hidden=!open;$("jarr").textContent=open?"▼":"▶";$("jfold").setAttribute("aria-expanded",open?"true":"false")}
+function setOpen(on){open=!!on;localStorage.setItem(K+"open.jsft",on?"1":"0");syncFold();jsftKey="";load(true)}
+function load(force){
+  if(busy){if(force)again=true;return}busy=true;
+  var q="/api/tron-draw?lottery=jsft&jsft_limit="+(open?jsftN:0)+"&jsft_tab="+jsftTab;
+  fetch(q,{cache:"no-store"}).then(function(r){return r.json()}).then(render).catch(function(){}).then(function(){busy=false;if(again){again=false;load()}});
+}
+document.querySelectorAll("#jperiods button[data-n]").forEach(function(b){b.onclick=function(){setJsftN(parseInt(b.getAttribute("data-n"),10))}});
+document.querySelectorAll("#jtabs .tab").forEach(function(b){b.onclick=function(){setJsftTab(b.getAttribute("data-g"))}});
+$("jfold").onclick=function(){setOpen(!open)};
+$("jfold").onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();setOpen(!open)}};
+document.querySelectorAll("#lotnav a").forEach(function(a){a.addEventListener("click",function(){localStorage.setItem(K+"lottery",a.getAttribute("data-lot"))})});
+syncFold();mark("jperiods",jsftN);
+document.querySelectorAll("#jtabs .tab").forEach(function(b){b.className="tab"+(b.getAttribute("data-g")===jsftTab?" on":"")});
+load();
+setInterval(function(){if(!document.hidden)load()},4000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)load()});
+})();
+</script>
+</body>
+</html>

@@ -29,6 +29,8 @@ from .tron_draw import (
 )
 from .tron_stats import TronStats, resolve_client_ip
 from . import jsft as jsft_mod
+
+JSFT_RECENT = 30  # 飞艇 page: newest draws listed under the chart
 from .time_utils import beijing_now_text, format_beijing_time, format_beijing_timestamp_ms
 from .validation import parse_submission_payload
 
@@ -240,28 +242,39 @@ def create_app(config: Config) -> FastAPI:
         ]
         return out
 
-    def jsft_payload(jsft_limit: int, tab: str) -> dict | None:
-        """飞艇走势图: newest jsft_limit 币安极速飞艇 draws for one tab (冠军..第十名 / 冠亚和 / 龙虎)."""
-        if jsft_limit <= 0:
+    def jsft_payload(jsft_limit: int, tab: str, recent: int = 0) -> dict | None:
+        """飞艇走势图: newest jsft_limit 币安极速飞艇 draws for one tab (冠军..第十名 / 冠亚和 / 龙虎).
+
+        recent > 0 (the 飞艇 page) also lists the newest draws, newest first, and works with jsft_limit 0.
+        """
+        if jsft_limit <= 0 and recent <= 0:
             return None
         tab = tab if tab in jsft_mod.TAB_KEYS else "p1"
         tabs = [{"key": t["key"], "title": t["title"]} for t in jsft_mod.TABS]
         if not config.jsft_chart:
-            return {"enabled": False, "reason": "飞艇走势图已关闭（JSFT_CHART=0）", "tabs": tabs}
-        limit = min(int(jsft_limit), jsft_mod.CHART_MAX_PERIODS)
-        raw = store.jsft_recent(limit)
-        rows = [
-            {
+            return {"enabled": False, "reason": "飞艇走势图已关闭（JSFT_CHART=0）", "tabs": tabs, "recent": []}
+        limit = min(max(int(jsft_limit), 0), jsft_mod.CHART_MAX_PERIODS)
+
+        def shape(row: dict) -> dict:
+            return {
                 "issue": row["issue"], "result": row["result"],
                 "time": format_beijing_timestamp_ms(row["minute_ts"] * 1000),
             }
-            for row in raw
-        ]
-        out = jsft_mod.trend_chart(tab, rows)
+
+        rows = [shape(row) for row in store.jsft_recent(max(limit, recent))]
+        newest = rows[-recent:][::-1] if recent > 0 else []
+        if limit <= 0:
+            return {
+                "enabled": True, "folded": True, "limit": 0, "tabs": tabs, "tab": tab,
+                "total_recorded": store.jsft_total(), "recent": newest,
+            }
+        out = jsft_mod.trend_chart(tab, rows[-limit:])
         out.update({
             "enabled": True, "limit": limit, "tabs": tabs, "total_recorded": store.jsft_total(),
             "source": "BSC 区块哈希（币安极速飞艇）",
         })
+        if recent > 0:
+            out["recent"] = newest
         return out
 
     def tron_draw_block_detail(block: int, limit: int, params: tuple) -> dict | None:
@@ -310,8 +323,19 @@ def create_app(config: Config) -> FastAPI:
         request: Request, limit: str = "100", streak_n: str = "", recent_m: str = "", mode: str = "",
         minority_m: str = "", mine_limit: str = "0", ai_limit: str = "0", auto_limit: str = "0", day_limit: str = "0",
         long_limit: str = "0", chart_limit: str = "0", jsft_limit: str = "0", jsft_tab: str = "p1",
-        block: str = "",
+        block: str = "", lottery: str = "",
     ):
+        if str(lottery).strip() == "jsft":  # 币安飞艇一分 page: only its own data (no TRON work)
+            if not config.jsft_chart:
+                raise HTTPException(404)
+            payload = {"jsft": jsft_payload(
+                min(parse_view_limit(jsft_limit, none_if_zero=True, total=store.jsft_total()), jsft_mod.CHART_MAX_PERIODS),
+                str(jsft_tab).strip(), recent=JSFT_RECENT,
+            )}
+            ip, agent = visitor_of(request)
+            tron_stats.heartbeat(ip, agent)
+            payload["stats"] = tron_stats.snapshot()
+            return JSONResponse(payload, headers={"Cache-Control": "no-store"})
         if not config.tron_draw_stats:
             raise HTTPException(404)
         if str(block).strip():  # detail of one draw: /api/tron-draw?block=12345
@@ -507,16 +531,30 @@ def create_app(config: Config) -> FastAPI:
             await asyncio.to_thread(tron_draw_best_payload), headers={"Cache-Control": "no-store"},
         )
 
-    @app.get("/tron-draw", response_class=HTMLResponse)
-    async def tron_draw_page(request: Request):
-        if not config.tron_draw_stats:
+    def draw_page(request: Request, lottery: str):
+        """One public lottery page. lottery: "tron" (波场单双一分) or "jsft" (币安飞艇一分)."""
+        enabled = config.jsft_chart if lottery == "jsft" else config.tron_draw_stats
+        if not enabled:
             raise HTTPException(404)
         ip, agent = visitor_of(request)
         tron_stats.record_use(ip, agent)  # one page open = one use
         return templates.TemplateResponse(
-            request=request, name="tron_draw.html", context={"request": request},
+            request=request, name="jsft.html" if lottery == "jsft" else "tron_draw.html",
+            context={
+                "request": request, "lottery": lottery,
+                "lot_tron": bool(config.tron_draw_stats), "lot_jsft": bool(config.jsft_chart),
+            },
             headers={"Cache-Control": "no-store"},
         )
+
+    @app.get("/tron-draw", response_class=HTMLResponse)
+    async def tron_draw_page(request: Request, lottery: str = ""):
+        # /tron-draw is the 波场 page; /tron-draw?lottery=jsft is the 飞艇 page (works behind the old nginx allowlist)
+        return draw_page(request, "jsft" if str(lottery).strip() == "jsft" else "tron")
+
+    @app.get("/jsft", response_class=HTMLResponse)
+    async def jsft_page(request: Request):
+        return draw_page(request, "jsft")
 
     @app.get("/login", response_class=HTMLResponse)
     async def login_page(request: Request):

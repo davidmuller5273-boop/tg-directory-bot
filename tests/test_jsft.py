@@ -267,20 +267,73 @@ class WebTest(unittest.TestCase):
         self.assertFalse(j["enabled"])
         self.assertIn("JSFT_CHART", j["reason"])
 
-    def test_page(self):
+    def test_api_lottery_jsft(self):
+        with tempfile.TemporaryDirectory() as temp:
+            client, store = self.client(temp)
+            with client:
+                empty = client.get("/api/tron-draw?lottery=jsft&jsft_limit=50").json()
+                self.fill(store, 80)
+                full = client.get("/api/tron-draw?lottery=jsft&jsft_limit=30&jsft_tab=lh").json()
+                folded = client.get("/api/tron-draw?lottery=jsft&jsft_limit=0").json()
+        self.assertEqual(set(full), {"jsft", "stats"})                  # no TRON payload on the 飞艇 page
+        self.assertEqual((empty["jsft"]["count"], empty["jsft"]["recent"]), (0, []))
+        j = full["jsft"]
+        self.assertEqual((j["tab"], j["count"], len(j["recent"])), ("lh", 30, 30))
+        self.assertEqual(j["recent"][0]["issue"], j["items"][-1]["issue"])      # newest first
+        self.assertEqual(j["recent"][0]["result"], j["items"][-1]["result"])
+        self.assertEqual(len(j["recent"][0]["result"]), 10)
+        self.assertTrue(folded["jsft"]["folded"])
+        self.assertEqual(len(folded["jsft"]["recent"]), 30)
+        self.assertEqual(folded["jsft"]["recent"], j["recent"])
+
+    def test_api_lottery_jsft_disabled(self):
+        with tempfile.TemporaryDirectory() as temp:
+            client, _ = self.client(temp, jsft_chart=False)
+            with client:
+                self.assertEqual(client.get("/api/tron-draw?lottery=jsft&jsft_limit=50").status_code, 404)
+                self.assertEqual(client.get("/jsft").status_code, 404)
+                self.assertEqual(client.get("/tron-draw?lottery=jsft").status_code, 404)
+                html = client.get("/tron-draw").text
+        self.assertNotIn("币安飞艇一分", html)                       # selector hides a disabled lottery
+        self.assertIn("波场单双一分", html)
+
+    def test_pages_are_separate_with_selector(self):
         with tempfile.TemporaryDirectory() as temp:
             client, _ = self.client(temp)
             with client:
-                html = client.get("/tron-draw").text
-        for token in ('id="jcard"', 'id="jtabs"', 'id="jperiods"', "jsft_limit", "jsft_tab", "renderJsft(d)",
-                      'bindFold("jsft")', ">冠军<", ">第十名<", ">冠亚和<", ">龙虎<", "号码分布", "foldJsft",
-                      'id="cat-jsft"', "③ 飞艇走势图", 'href="#cat-jsft"'):
-            self.assertIn(token, html)
+                tron = client.get("/tron-draw")
+                jsft_q = client.get("/tron-draw?lottery=jsft")
+                jsft = client.get("/jsft")
+                self.assertEqual(client.get("/tron-draw?lottery=other").text, tron.text)
+        for r in (tron, jsft_q, jsft):
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.headers["cache-control"], "no-store")
+        t, j = tron.text, jsft.text
+        self.assertEqual(jsft_q.text, j)
+        # both pages carry the 彩种 selector, the current lottery is highlighted
+        for html in (t, j):
+            self.assertIn('id="lotnav"', html)
+            self.assertIn('href="/tron-draw"', html)
+            self.assertIn('href="/tron-draw?lottery=jsft"', html)
+        self.assertRegex(t, r'<a href="/tron-draw" class="on"')
+        self.assertRegex(j, r'<a href="/tron-draw\?lottery=jsft" class="on"')
+        self.assertNotIn('<a href="/tron-draw" class="on"', j)
+        # 波场 page: no 飞艇 content any more, categories renumbered
+        for token in ("jcard", "jtabs", "renderJsft", "jsft_limit", "飞艇走势图", "cat-jsft"):
+            self.assertNotIn(token, t)
+        for token in ('id="cat-draw"', 'id="cat-chart"', 'id="cat-pred"', 'id="cat-ref"', 'id="cat-recent"',
+                      "③ 预测走势", "④ 算法参考", "⑤ 最近开奖", "<title>波场一分单双 开奖走势</title>"):
+            self.assertIn(token, t)
+        # 飞艇 page: own title / nav / chart / recent draws, none of the TRON widgets
+        for token in ("<title>币安飞艇一分 开奖走势</title>", 'id="cat-jsft"', "① 飞艇走势图", 'id="cat-recent"', "② 最近开奖",
+                      'id="jcard"', 'id="jtabs"', 'id="jperiods"', "lottery=jsft&jsft_limit=", "renderJsft(d)", "renderRecent",
+                      ">冠军<", ">第十名<", ">冠亚和<", ">龙虎<", "号码分布", 'id="recent"'):
+            self.assertIn(token, j)
         for n in (30, 50, 100, 200, 500):
-            self.assertIn(f'<button data-n="{n}"', html.split('id="jperiods"')[1].split("</div>")[0])
-        order = [html.index(t) for t in ('id="cat-chart"', 'id="cat-jsft"', 'id="jcard"', 'id="cat-pred"')]
-        self.assertEqual(order, sorted(order))
-        self.assertEqual(len(__import__("re").findall(r'<button class="tab[^"]*" type="button" data-g="(?:p\d+|sum|lh)"', html)), 12)
+            self.assertIn(f'<button data-n="{n}"', j.split('id="jperiods"')[1].split("</div>")[0])
+        self.assertEqual(len(__import__("re").findall(r'<button class="tab[^"]*" type="button" data-g="(?:p\d+|sum|lh)"', j)), 12)
+        for token in ('id="cat-chart"', 'id="grid"', 'id="cfold"', "/api/tron-draw?limit="):
+            self.assertNotIn(token, j)
 
     def test_config_env(self):
         import os
