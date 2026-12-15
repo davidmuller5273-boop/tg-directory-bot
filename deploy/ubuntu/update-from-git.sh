@@ -49,7 +49,7 @@ for required in run.py requirements.txt deploy/ubuntu/install.sh; do
   fi
 done
 
-mkdir -p "$APP_DIR/backups" "$APP_DIR/data"
+mkdir -p "$APP_DIR/backups" "$APP_DIR/data" "$APP_DIR/data/temp_store"
 if [[ -f "$APP_DIR/data/directory.sqlite3" ]]; then
   if [[ -x "$APP_DIR/.venv/bin/python" && -f "$APP_DIR/scripts/backup.py" ]]; then
     "$APP_DIR/.venv/bin/python" "$APP_DIR/scripts/backup.py" \

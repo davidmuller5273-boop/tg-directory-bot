@@ -180,6 +180,19 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
+    # temp-store: 188.ms/188.ms 临时存储（密码存取）；client_max_body_size 要 >= TEMP_STORE_MAX_MB（默认 100）
+    location ~ ^/188\.ms(/(store|open|download|delete))?$ {
+        client_max_body_size 110m;
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+
     location / { return 404; }
 }
 EOF
@@ -292,3 +305,12 @@ sudo systemctl reload caddy
 - 记录方式：机器人进程（只有母机器人）每 2 秒补齐缺失的分钟并写入 SQLite 表 `jsft_draws`；网页进程只读。首次启动补 `JSFT_INITIAL_BACKFILL`（默认 600）期，之后断档最多补 `JSFT_MAX_BACKFILL`（默认 4320）期。
 - 配置：`JSFT_CHART=0` 关闭；`BSC_RPC_FALLBACKS` 填备用节点。服务器需要能访问 BSC RPC 节点。
 - 接口：`/api/tron-draw?jsft_limit=100&jsft_tab=p1`（jsft_tab 取 p1..p10、sum、lh；limit 最大 1000），不带 jsft_limit 时不返回 jsft。
+
+## 临时存储页（188.ms/188.ms）
+
+- 浏览器打开 `https://域名/188.ms`：**存入**——文字和/或一个文件 + 密码 + 保存时间（1天 / 7天 / 30天 / **3个月（默认，也是最长）**）；**取出/删除**——输入同一个密码，文字可一键复制、文件可下载，也可删除。
+- 密码就是钥匙：服务器只保存加盐 scrypt 哈希，不存明文；同一个密码有未过期内容时不能再存（换一个密码）；密码至少 4 位，忘了无法找回。
+- 同一个 IP 10 分钟内密码错误（含"密码已被占用"）10 次会被暂停 10 分钟；每小时最多存 30 次。
+- 内容放在 `data/temp_store/`（元数据是 `temp_store.tsdb`，故意不用 .sqlite3 后缀，不会进 GitHub 备份）。后台每 10 分钟清理过期内容，访问时也会清。
+- 环境变量（都可不设）：`TEMP_STORE_MAX_MB`（单文件，默认 100）、`TEMP_STORE_TOTAL_MB`（总容量，默认 5120 即 5GB）、`TEMP_STORE_DIR`、`TEMP_STORE=0` 关闭。
+- Nginx 需放行 `/188.ms` 并设 `client_max_body_size 110m`（见上面的配置）。

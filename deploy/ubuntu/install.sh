@@ -33,7 +33,7 @@ if ! id "$APP_USER" >/dev/null 2>&1; then
   useradd --system --home "$APP_DIR" --shell /usr/sbin/nologin "$APP_USER"
 fi
 
-mkdir -p "$APP_DIR/data" "$APP_DIR/backups"
+mkdir -p "$APP_DIR/data" "$APP_DIR/backups" "$APP_DIR/data/temp_store"  # temp_store：188.ms/188.ms 临时存储，放在 data 里更新时才不会被清掉
 
 if [[ ! -f "$APP_DIR/.env" ]]; then
   cp "$APP_DIR/.env.server.example" "$APP_DIR/.env"

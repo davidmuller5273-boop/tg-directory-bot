@@ -29,6 +29,7 @@ from .tron_draw import (
 )
 from .tron_stats import TronStats, resolve_client_ip
 from . import jsft as jsft_mod
+from .temp_store_web import register_temp_store
 
 JSFT_RECENT = 30  # 飞艇 page: newest draws listed under the chart
 from .time_utils import beijing_now_text, format_beijing_time, format_beijing_timestamp_ms
@@ -555,6 +556,8 @@ def create_app(config: Config) -> FastAPI:
     @app.get("/jsft", response_class=HTMLResponse)
     async def jsft_page(request: Request):
         return draw_page(request, "jsft")
+
+    register_temp_store(app, config, templates)  # 188.ms/188.ms
 
     @app.get("/login", response_class=HTMLResponse)
     async def login_page(request: Request):

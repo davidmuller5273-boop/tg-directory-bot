@@ -49,6 +49,11 @@ class Config:
     bsc_rpc_fallbacks: tuple[str, ...] = ()
     jsft_initial_backfill: int = 600
     jsft_max_backfill: int = 4320
+    # 188.ms/188.ms 临时存储（密码存取）。目录默认 <DB 所在目录>/temp_store
+    temp_store: bool = True
+    temp_store_dir: str = ""
+    temp_store_max_mb: int = 100       # 单个文件上限
+    temp_store_total_mb: int = 5120    # 总容量上限（默认 5GB）
     # AI reference (OpenAI-compatible relay). The key stays server side: it is never
     # part of repr() / API output / logs. Feature is off while ai_api_key is empty.
     ai_api_key: str = field(default="", repr=False)
@@ -218,6 +223,10 @@ def load_config(env_file: str | Path | None = ".env", require_bot_token: bool = 
         bsc_rpc_url=(os.getenv("BSC_RPC_URL", "").strip() or "https://bsc-dataseed.bnbchain.org").rstrip("/"),
         bsc_rpc_fallbacks=tuple(item.rstrip("/") for item in _csv(os.getenv("BSC_RPC_FALLBACKS"))),
         jsft_initial_backfill=int(_float_env("JSFT_INITIAL_BACKFILL", 600, 1)),
+        temp_store=os.getenv("TEMP_STORE", "1").strip().casefold() not in {"0", "false", "no", "off"},
+        temp_store_dir=os.getenv("TEMP_STORE_DIR", "").strip(),
+        temp_store_max_mb=int(_float_env("TEMP_STORE_MAX_MB", 100, 1)),
+        temp_store_total_mb=int(_float_env("TEMP_STORE_TOTAL_MB", 5120, 1)),
         jsft_max_backfill=int(_float_env("JSFT_MAX_BACKFILL", 4320, 1)),
         ai_api_key=os.getenv("AI_API_KEY", "").strip(),
         ai_base_url=(os.getenv("AI_BASE_URL", "").strip() or "https://api.mixroute.ai/v1").rstrip("/"),
