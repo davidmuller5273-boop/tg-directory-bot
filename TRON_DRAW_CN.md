@@ -180,17 +180,18 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # temp-store: 188.ms/188.ms 临时存储（密码存取）；client_max_body_size 要 >= TEMP_STORE_MAX_MB（默认 100）
+    # temp-store: 188.ms/188.ms 临时存储（密码存取）；文件不限大小，上传/下载都直接流式转发
     location ~ ^/188\.ms(/(store|open|download|delete))?$ {
-        client_max_body_size 110m;
+        client_max_body_size 0;
+        proxy_request_buffering off;
         proxy_pass http://127.0.0.1:8080;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_read_timeout 300s;
-        proxy_send_timeout 300s;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
     }
 
     location / { return 404; }
@@ -312,5 +313,7 @@ sudo systemctl reload caddy
 - 密码就是钥匙：服务器只保存加盐 scrypt 哈希，不存明文；同一个密码有未过期内容时不能再存（换一个密码）；密码至少 4 位，忘了无法找回。
 - 同一个 IP 10 分钟内密码错误（含"密码已被占用"）10 次会被暂停 10 分钟；每小时最多存 30 次。
 - 内容放在 `data/temp_store/`（元数据是 `temp_store.tsdb`，故意不用 .sqlite3 后缀，不会进 GitHub 备份）。后台每 10 分钟清理过期内容，访问时也会清。
-- 环境变量（都可不设）：`TEMP_STORE_MAX_MB`（单文件，默认 100）、`TEMP_STORE_TOTAL_MB`（总容量，默认 5120 即 5GB）、`TEMP_STORE_DIR`、`TEMP_STORE=0` 关闭。
-- Nginx 需放行 `/188.ms` 并设 `client_max_body_size 110m`（见上面的配置）。
+- 文件不限制大小。上传时文件直接分块写到 `data/temp_store/files/`（不经过 /tmp，不在内存里攒整个文件），下载也是流式的。
+- 磁盘空间：存入后磁盘剩余空间必须不少于 `TEMP_STORE_MIN_FREE_MB`（默认 1024MB），不够就拒绝；上传过程中也会检查，空间不够时中止并删掉半截文件。
+- 环境变量（都可不设）：`TEMP_STORE_MAX_MB`（单文件上限 MB，默认 0 = 不限）、`TEMP_STORE_TOTAL_MB`（总容量上限 MB，默认 0 = 不限）、`TEMP_STORE_MIN_FREE_MB`（默认 1024）、`TEMP_STORE_DIR`、`TEMP_STORE=0` 关闭。
+- Nginx 需放行 `/188.ms`，并设 `client_max_body_size 0;`、`proxy_request_buffering off;`、读写超时 3600s（见上面的配置）。

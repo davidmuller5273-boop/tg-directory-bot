@@ -170,11 +170,45 @@ class TempStoreTest(unittest.TestCase):
             clock.t += 2 * 86400  # first one expired -> room again
             store.store("cap-two", "", io.BytesIO(b"x" * 60), "b.bin")
 
-    def test_default_total_cap_is_5gb_in_config(self):
+    def test_config_defaults_unlimited_and_min_free_1gb(self):
         with tempfile.TemporaryDirectory() as temp:
             cfg = make_config(temp)
-            self.assertEqual(cfg.temp_store_total_mb, 5120)
-            self.assertEqual(cfg.temp_store_max_mb, 100)
+            self.assertEqual(cfg.temp_store_total_mb, 0)
+            self.assertEqual(cfg.temp_store_max_mb, 0)
+            self.assertEqual(cfg.temp_store_min_free_mb, 1024)
+
+    def test_no_file_size_limit_by_default(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = new_store(temp)
+            self.assertEqual(store.max_file_bytes, 0)
+            item = store.store("big-pass", "", io.BytesIO(b"x" * (3 * MB)), "big.bin")
+            self.assertEqual(item.file_size, 3 * MB)
+
+    def test_min_free_space_rejects_and_removes_partial(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = new_store(temp, min_free_bytes=1000)
+            free = {"n": 10_000}
+            store.free_space = lambda: free["n"]
+            store.store("ok-pass", "", io.BytesIO(b"x" * 100), "a.bin")
+
+            def shrinking_read_source():
+                class Src(io.BytesIO):
+                    def read(self, n=-1):
+                        chunk = super().read(n)
+                        free["n"] -= len(chunk)  # simulate the disk filling up while writing
+                        return chunk
+                return Src(b"y" * (3 * MB))
+            free["n"] = 1500
+            with self.assertRaises(TempStoreError) as ctx:
+                store.store("fill-pass", "", shrinking_read_source(), "b.bin")
+            self.assertEqual(ctx.exception.code, "no_space")
+            self.assertIsNone(store.lookup("fill-pass"))
+            self.assertEqual(len(list(store.files_dir.iterdir())), 1)  # partial file removed
+
+            free["n"] = 1000
+            with self.assertRaises(TempStoreError) as ctx:
+                store.store("text-pass", "hello")
+            self.assertEqual(ctx.exception.code, "no_space")
 
     def test_rate_limiter(self):
         clock = Clock(1000.0)
@@ -269,7 +303,7 @@ class TempStoreWebTest(unittest.TestCase):
             ok = self.save(c, "size-ok", file=("a.bin", b"x" * MB, "application/octet-stream"))
             self.assertIn("已存入", ok.text)
             big = self.save(c, "size-big", file=("b.bin", b"x" * (MB + 1), "application/octet-stream"))
-            self.assertEqual(big.status_code, 400)
+            self.assertEqual(big.status_code, 413)
             self.assertIn("文件太大", big.text)
             huge = self.save(c, "size-huge", file=("c.bin", b"x" * (5 * MB), "application/octet-stream"))
             self.assertEqual(huge.status_code, 413)
@@ -320,3 +354,126 @@ class TempStoreWebTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TempStoreReceiverTest(unittest.TestCase):
+    def test_disk_fills_during_streaming_aborts_and_removes_partial(self):
+        import asyncio
+        from tg_directory_bot.temp_store_upload import receive_store_request
+        boundary = "xyzBOUNDARY"
+        head = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"big.bin\"\r\n"
+                "Content-Type: application/octet-stream\r\n\r\n").encode()
+        tail = (f"\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"password\"\r\n\r\nstream-pass\r\n"
+                f"--{boundary}--\r\n").encode()
+        body = head + b"k" * (40 * MB) + tail
+        with tempfile.TemporaryDirectory() as temp:
+            store = new_store(temp, min_free_bytes=10 * MB)
+            free = {"n": 30 * MB}
+            store.free_space = lambda: free["n"]
+
+            async def chunks():  # no Content-Length (chunked upload): only the in-stream check can stop it
+                for i in range(0, len(body), 1024 * 1024):
+                    piece = body[i:i + 1024 * 1024]
+                    free["n"] -= len(piece)
+                    yield piece
+            with self.assertRaises(TempStoreError) as ctx:
+                asyncio.run(receive_store_request(store, f"multipart/form-data; boundary={boundary}", chunks(), 0))
+            self.assertEqual(ctx.exception.code, "no_space")
+            self.assertEqual(list(store.files_dir.iterdir()), [])
+
+            free["n"] = 500 * MB
+
+            async def ok_chunks():
+                for i in range(0, len(body), 1024 * 1024):
+                    yield body[i:i + 1024 * 1024]
+            got = asyncio.run(receive_store_request(store, f"multipart/form-data; boundary={boundary}", ok_chunks(), 0))
+            self.assertEqual(got.file_size, 40 * MB)
+            self.assertEqual(got.file_name, "big.bin")
+            self.assertEqual(got.fields["password"], "stream-pass")
+            self.assertEqual((store.files_dir / got.stored_name).stat().st_size, 40 * MB)
+
+
+@unittest.skipIf(TestClient is None, "FastAPI test dependencies are not installed")
+class TempStoreStreamingTest(unittest.TestCase):
+    def client(self, temp, **extra):
+        from tg_directory_bot.web import create_app
+        config = make_config(temp, temp_store_dir=str(Path(temp) / "ts"), **extra)
+        return TestClient(create_app(config), client=("127.0.0.1", 50000))
+
+    def save(self, c, password="web-pass", text="", file=None, expiry="3m"):
+        return c.post("/188.ms/store", data={"password": password, "text": text, "expiry": expiry},
+                      files={"file": file} if file else None)
+
+    def files(self, temp):
+        d = Path(temp) / "ts" / "files"
+        return sorted(p.name for p in d.iterdir()) if d.exists() else []
+
+    def test_page_says_unlimited(self):
+        with tempfile.TemporaryDirectory() as temp, self.client(temp) as c:
+            page = c.get("/188.ms").text
+            self.assertIn("不限大小", page)
+            self.assertNotIn("100MB", page)
+
+    def test_large_upload_streams_to_data_dir_not_tmp(self):
+        import starlette.formparsers as fp
+        created = []
+        original = fp.SpooledTemporaryFile
+
+        def spy(*a, **kw):
+            created.append(1)
+            return original(*a, **kw)
+        with tempfile.TemporaryDirectory() as temp, self.client(temp) as c:
+            payload = bytes(range(256)) * (12 * 1024)  # 3MB, well past the 1MB spool threshold
+            fp.SpooledTemporaryFile = spy
+            try:
+                r = self.save(c, "stream-pass", "文字", ("大文件.bin", payload, "application/octet-stream"))
+            finally:
+                fp.SpooledTemporaryFile = original
+            self.assertIn("已存入", r.text)
+            self.assertEqual(created, [])  # Starlette's spooling parser was not used
+            dl = c.post("/188.ms/download", data={"password": "stream-pass"})
+            self.assertEqual(dl.content, payload)
+            self.assertEqual(len(self.files(temp)), 2)
+
+    def test_no_limit_by_default_web(self):
+        with tempfile.TemporaryDirectory() as temp, self.client(temp) as c:
+            r = self.save(c, "nolimit", file=("x.bin", b"z" * (5 * MB), "application/octet-stream"))
+            self.assertIn("已存入", r.text)
+
+    def test_low_disk_space_aborts_upload_and_cleans_partial(self):
+        with tempfile.TemporaryDirectory() as temp, self.client(temp, temp_store_min_free_mb=1) as c:
+            st = c.app.state.temp_store
+            st.min_free_bytes = 10 * MB
+            st.free_space = lambda: 12 * MB  # room for 2MB only
+            r = self.save(c, "disk-pass", file=("big.bin", b"q" * (5 * MB), "application/octet-stream"))
+            self.assertEqual(r.status_code, 413)
+            self.assertIn("磁盘空间不足", r.text)
+            self.assertEqual(self.files(temp), [])
+            r2 = self.save(c, "disk-text", "hello")  # declared length leaves too little? 12MB free > 10MB, fine
+            self.assertIn("已存入", r2.text)
+            st.free_space = lambda: 5 * MB
+            r3 = self.save(c, "disk-text2", "hello")
+            self.assertEqual(r3.status_code, 413)
+            self.assertIn("磁盘空间不足", r3.text)
+
+    def test_rejected_store_removes_streamed_file(self):
+        with tempfile.TemporaryDirectory() as temp, self.client(temp) as c:
+            self.save(c, "dup-pass", "one")
+            r = self.save(c, "dup-pass", "", ("f.bin", b"a" * (2 * MB), "application/octet-stream"))
+            self.assertEqual(r.status_code, 409)
+            self.assertEqual(len(self.files(temp)), 1)
+            r = self.save(c, "ab", "", ("f.bin", b"a" * (2 * MB), "application/octet-stream"))  # short password
+            self.assertEqual(r.status_code, 400)
+            self.assertEqual(len(self.files(temp)), 1)
+
+    def test_optional_total_cap_and_urlencoded_text(self):
+        with tempfile.TemporaryDirectory() as temp, self.client(temp, temp_store_total_mb=1) as c:
+            self.assertIn("已存入", self.save(c, "cap-a", file=("a", b"x" * 700_000, "x/y")).text)
+            self.assertIn("存储空间已满", self.save(c, "cap-b", file=("b", b"x" * 700_000, "x/y")).text)
+        with tempfile.TemporaryDirectory() as temp, self.client(temp) as c:
+            r = c.post("/188.ms/store", data={"password": "url-pass", "text": "纯文字 & 符号", "expiry": "7d"})
+            self.assertIn("已存入", r.text)
+            self.assertIn("纯文字 &amp; 符号", c.post("/188.ms/open", data={"password": "url-pass"}).text)
+            big = c.post("/188.ms/store", data={"password": "url-big", "text": "a" * (MB + 1)})
+            self.assertEqual(big.status_code, 400)
+            self.assertIn("文字太长", big.text)

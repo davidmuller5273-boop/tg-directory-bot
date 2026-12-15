@@ -49,7 +49,7 @@ form{margin:0}
   <form method="post" action="/188.ms/store" enctype="multipart/form-data" id="sf" autocomplete="off">
    <label for="text">文字（可选，最多 {{ text_max_kb }}KB）</label>
    <textarea id="text" name="text" placeholder="要存的文字">{{ text }}</textarea>
-   <label for="file">文件（可选，最大 {{ max_file_mb }}MB）</label>
+   <label for="file">文件（可选{% if max_file_mb %}，最大 {{ max_file_mb }}MB{% else %}，不限大小{% endif %}）</label>
    <input type="file" id="file" name="file">
    <label for="pw">密码（至少 4 位，相当于钥匙；已被用过的密码不能再用）</label>
    <input type="password" id="pw" name="password" minlength="4" maxlength="{{ max_password }}" required autocomplete="new-password">
@@ -105,7 +105,7 @@ if(sf){
  var maxMb={{ max_file_mb }};
  sf.addEventListener("submit",function(e){
   var f=document.getElementById("file").files[0];
-  if(f&&f.size>maxMb*1024*1024){e.preventDefault();alert("文件太大了，最多 "+maxMb+"MB");return}
+  if(maxMb&&f&&f.size>maxMb*1024*1024){e.preventDefault();alert("文件太大了，最多 "+maxMb+"MB");return}
   if(!f&&!document.getElementById("text").value.trim()){e.preventDefault();alert("请输入文字，或选择一个文件");return}
   var b=document.getElementById("sb");b.disabled=true;b.textContent=f?"上传中，请稍等…":"保存中…";
  });

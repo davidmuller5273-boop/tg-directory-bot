@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from .config import Config
+from .temp_store_upload import receive_store_request
 from .temp_store import (
     DEFAULT_EXPIRY, EXPIRY_OPTIONS, MAX_PASSWORD_LEN, TEXT_MAX_BYTES, Item, RateLimiter, TempStore,
     TempStoreError,
@@ -61,6 +62,7 @@ def register_temp_store(app: FastAPI, config: Config, templates: Jinja2Templates
     store = TempStore(
         directory, max_file_bytes=config.temp_store_max_mb * 1024 * 1024,
         total_cap_bytes=config.temp_store_total_mb * 1024 * 1024,
+        min_free_bytes=config.temp_store_min_free_mb * 1024 * 1024,
     )
     fail_limiter = RateLimiter(FAIL_LIMIT, FAIL_WINDOW)
     store_limiter = RateLimiter(STORE_LIMIT, STORE_WINDOW)
@@ -99,6 +101,10 @@ def register_temp_store(app: FastAPI, config: Config, templates: Jinja2Templates
         form = await request.form(max_files=1, max_fields=10, max_part_size=TEXT_MAX_BYTES * 2)
         return form
 
+    def drop_stored(name: str) -> None:
+        if name:
+            store._remove_files(name)
+
     @app.get(PAGE, response_class=HTMLResponse)
     async def temp_store_home(request: Request, tab: str = "store"):
         return render(request, tab="open" if tab == "open" else "store")
@@ -113,30 +119,33 @@ def register_temp_store(app: FastAPI, config: Config, templates: Jinja2Templates
             length = int(request.headers.get("content-length") or 0)
         except ValueError:
             length = 0
-        if length > store.max_file_bytes + FORM_OVERHEAD + TEXT_MAX_BYTES:
-            return render(request, 413, message=f"内容太大了，单个文件最多 {store.max_file_bytes // (1024 * 1024)}MB")
-        try:
-            form = await read_form(request)
-        except Exception:
-            return render(request, 400, message="上传失败：内容太大或格式不对（文字最多 1MB）")
-        password = str(form.get("password") or "")
-        text = str(form.get("text") or "")
-        expiry = str(form.get("expiry") or DEFAULT_EXPIRY)
-        upload = form.get("file")
-        fname = getattr(upload, "filename", "") or ""
-        has_file = bool(fname) and hasattr(upload, "file")
         store_limiter.hit(key)
         try:
+            got = await receive_store_request(
+                store, request.headers.get("content-type", ""), request.stream(), length)
+        except TempStoreError as exc:
+            status = 413 if exc.code in ("too_big", "no_space") else 400
+            return render(request, status, message=exc.message)
+        except Exception:  # client went away / broken body: the parser already removed its partial file
+            return render(request, 400, message="上传失败：连接中断或格式不对，请重试")
+        password = got.fields.get("password", "")
+        text = got.fields.get("text", "")
+        expiry = got.fields.get("expiry") or DEFAULT_EXPIRY
+        stored = (got.stored_name, got.file_size) if got.stored_name else None
+        try:
             item = await asyncio.to_thread(
-                store.store, password, text, upload.file if has_file else None, fname, expiry,
+                store.store, password, text, None, got.file_name, expiry, stored,
             )
         except TempStoreError as exc:
+            drop_stored(got.stored_name)
             if exc.code == "exists":
                 fail_limiter.hit(key)  # "already used" tells an attacker a password is taken: count it as a guess
-            return render(request, 409 if exc.code == "exists" else 400, message=exc.message, text=text, expiry=expiry)
-        finally:
-            with contextlib.suppress(Exception):
-                await form.close()
+            status = 409 if exc.code == "exists" else (507 if exc.code == "no_space" else 400)
+            shown_expiry = expiry if expiry in EXPIRY_OPTIONS else DEFAULT_EXPIRY
+            return render(request, status, message=exc.message, text=text, expiry=shown_expiry)
+        except BaseException:
+            drop_stored(got.stored_name)
+            raise
         return render(
             request, tab="stored", kind="success", item=item, password=password,
             left=fmt_left(item.expires_at - time.time()),

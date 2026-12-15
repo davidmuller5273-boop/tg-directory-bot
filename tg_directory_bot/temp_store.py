@@ -12,6 +12,7 @@ import hashlib
 import os
 import re
 import secrets
+import shutil
 import sqlite3
 import threading
 import time
@@ -66,15 +67,17 @@ def safe_filename(name: str) -> str:
 
 class TempStore:
     def __init__(
-        self, directory: str | Path, max_file_bytes: int = 100 * 1024 * 1024,
-        total_cap_bytes: int = 5 * 1024 * 1024 * 1024, pepper: str = "",
-        now: Callable[[], float] = time.time,
+        self, directory: str | Path, max_file_bytes: int = 0,
+        total_cap_bytes: int = 0, pepper: str = "",
+        now: Callable[[], float] = time.time, min_free_bytes: int = 1024 * 1024 * 1024,
     ) -> None:
         self.dir = Path(directory)
         self.files_dir = self.dir / "files"
         self.db_path = self.dir / "temp_store.tsdb"
         self.max_file_bytes = int(max_file_bytes)
-        self.total_cap_bytes = int(total_cap_bytes)
+        self.total_cap_bytes = int(total_cap_bytes)   # 0 = 不限
+        self.min_free_bytes = int(min_free_bytes)
+        self.free_space: Callable[[], int] = self._disk_free  # 测试可替换
         self._now = now
         self._lock = threading.Lock()
         self.files_dir.mkdir(parents=True, exist_ok=True)
@@ -150,6 +153,21 @@ class TempStore:
         if len(password) > MAX_PASSWORD_LEN:
             raise TempStoreError("bad_input", f"密码最长 {MAX_PASSWORD_LEN} 位")
 
+    def _disk_free(self) -> int:
+        return shutil.disk_usage(self.dir).free
+
+    def check_space(self, extra: int = 0) -> None:
+        "Refuse when writing extra more bytes would leave less than min_free_bytes free."
+        if self.free_space() - extra < self.min_free_bytes:
+            raise TempStoreError("no_space", "服务器磁盘空间不足，暂时不能存入，请稍后再试")
+
+    def check_upload_size(self, size: int) -> None:
+        if self.max_file_bytes and size > self.max_file_bytes:
+            raise TempStoreError("too_big", f"文件太大了，单个文件最多 {self.max_file_bytes // (1024 * 1024)}MB")
+
+    def new_upload_name(self) -> str:
+        return secrets.token_hex(16) + ".bin"
+
     # ---- public API ----
     def used_bytes(self) -> int:
         with self._conn() as conn:
@@ -213,7 +231,7 @@ class TempStore:
 
     def store(
         self, password: str, text: str = "", upload: BinaryIO | None = None, filename: str = "",
-        expiry: str = DEFAULT_EXPIRY,
+        expiry: str = DEFAULT_EXPIRY, stored: tuple[str, int] | None = None,
     ) -> Item:
         """Store text and/or one file under password. Raises TempStoreError (rejects an already-used password)."""
         self.check_password(password)
@@ -231,7 +249,15 @@ class TempStore:
         file_size = 0
         created: list[str] = []
         try:
-            if upload is not None:
+            if stored is not None:
+                file_stored, file_size = stored
+                created.append(file_stored)
+                self.check_upload_size(file_size)
+                if file_size == 0:
+                    self._remove_files(file_stored)
+                    created.clear()
+                    file_stored = ""
+            elif upload is not None:
                 file_stored = secrets.token_hex(16) + ".bin"
                 created.append(file_stored)
                 with open(self.files_dir / file_stored, "wb") as out:
@@ -240,9 +266,8 @@ class TempStore:
                         if not chunk:
                             break
                         file_size += len(chunk)
-                        if file_size > self.max_file_bytes:
-                            raise TempStoreError(
-                                "too_big", f"文件太大了，单个文件最多 {self.max_file_bytes // (1024 * 1024)}MB")
+                        self.check_upload_size(file_size)
+                        self.check_space()
                         out.write(chunk)
                 if file_size == 0:
                     self._remove_files(file_stored)
@@ -254,6 +279,7 @@ class TempStore:
                 (self.files_dir / text_name).write_bytes(text_bytes)
             if not text_bytes and not file_stored:
                 raise TempStoreError("bad_input", "请输入文字，或选择一个文件")
+            self.check_space(len(text_bytes))
             now = self._now()
             with self._lock:
                 with self._conn() as conn:
@@ -261,7 +287,7 @@ class TempStore:
                         self._drop_row(conn, row)
                     used = conn.execute(
                         "SELECT COALESCE(SUM(text_size + file_size), 0) AS n FROM temp_items").fetchone()["n"]
-                    if used + len(text_bytes) + file_size > self.total_cap_bytes:
+                    if self.total_cap_bytes and used + len(text_bytes) + file_size > self.total_cap_bytes:
                         raise TempStoreError("full", "存储空间已满，请稍后再试或先删除旧内容")
                     try:
                         conn.execute(

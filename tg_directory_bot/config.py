@@ -52,8 +52,9 @@ class Config:
     # 188.ms/188.ms 临时存储（密码存取）。目录默认 <DB 所在目录>/temp_store
     temp_store: bool = True
     temp_store_dir: str = ""
-    temp_store_max_mb: int = 100       # 单个文件上限
-    temp_store_total_mb: int = 5120    # 总容量上限（默认 5GB）
+    temp_store_max_mb: int = 0         # 单个文件上限（MB），0 = 不限
+    temp_store_total_mb: int = 0       # 总容量上限（MB），0 = 不限
+    temp_store_min_free_mb: int = 1024 # 存入后磁盘至少要剩多少 MB
     # AI reference (OpenAI-compatible relay). The key stays server side: it is never
     # part of repr() / API output / logs. Feature is off while ai_api_key is empty.
     ai_api_key: str = field(default="", repr=False)
@@ -225,8 +226,9 @@ def load_config(env_file: str | Path | None = ".env", require_bot_token: bool = 
         jsft_initial_backfill=int(_float_env("JSFT_INITIAL_BACKFILL", 600, 1)),
         temp_store=os.getenv("TEMP_STORE", "1").strip().casefold() not in {"0", "false", "no", "off"},
         temp_store_dir=os.getenv("TEMP_STORE_DIR", "").strip(),
-        temp_store_max_mb=int(_float_env("TEMP_STORE_MAX_MB", 100, 1)),
-        temp_store_total_mb=int(_float_env("TEMP_STORE_TOTAL_MB", 5120, 1)),
+        temp_store_max_mb=int(_float_env("TEMP_STORE_MAX_MB", 0, 0)),
+        temp_store_total_mb=int(_float_env("TEMP_STORE_TOTAL_MB", 0, 0)),
+        temp_store_min_free_mb=int(_float_env("TEMP_STORE_MIN_FREE_MB", 1024, 0)),
         jsft_max_backfill=int(_float_env("JSFT_MAX_BACKFILL", 4320, 1)),
         ai_api_key=os.getenv("AI_API_KEY", "").strip(),
         ai_base_url=(os.getenv("AI_BASE_URL", "").strip() or "https://api.mixroute.ai/v1").rstrip("/"),
